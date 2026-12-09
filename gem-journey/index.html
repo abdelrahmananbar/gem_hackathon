@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1C1713">
+<title>GEM Journey — 3D Museum Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F6EEDF; --cream-2:#EFE3CC; --sand:#E4D3B2; --gold:#C8963E; --gold-2:#E2B866; --gold-3:#A8772A;
+  --ink:#1C1713; --brown:#3A2E22; --muted:#8A7A64; --line:#E2D4BA; --white:#FFFDF8;
+  --blue:#2F7FE0;
+  --era0:#5E7F55; --era1:#4F7FA6; --era2:#C9822F; --era3:#A5443A;
+  --radius:20px; --shadow:0 10px 30px rgba(58,46,34,.18); --shadow-sm:0 4px 14px rgba(58,46,34,.14);
+  --tab-h:68px; --col:420px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--cream);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+body[data-lang="ar"]{font-family:"Noto Kufi Arabic",Inter,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.display{font-family:Cinzel,serif;letter-spacing:.02em}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- 3D stage ---------- */
+#stage{position:fixed;inset:0;background:linear-gradient(#F3E6CE 0%,#F6EEDF 55%,#EADBBE 100%)}
+#stage canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.pin{pointer-events:auto;display:flex;flex-direction:column;align-items:center;transform:translateY(-55%);cursor:pointer;user-select:none}
+.pin-badge{min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--ink);color:var(--gold-2);display:grid;place-items:center;font:700 13px Inter;border:2px solid var(--gold);box-shadow:var(--shadow-sm)}
+.pin.star .pin-badge{background:linear-gradient(135deg,#E8C276,#B98532);color:var(--ink);border-color:var(--white)}
+.pin-name{margin-top:4px;padding:3px 8px;border-radius:8px;background:rgba(255,253,248,.92);font:600 11.5px Inter;white-space:nowrap;color:var(--brown);box-shadow:var(--shadow-sm);display:none}
+.show-names .pin-name,.pin:hover .pin-name,.pin.site .pin-name{display:block}
+.pin.site .pin-badge{background:var(--white);color:var(--gold-3)}
+.fac{pointer-events:auto;width:26px;height:26px;border-radius:50%;background:var(--white);border:1.5px solid var(--gold);display:grid;place-items:center;box-shadow:var(--shadow-sm);color:var(--brown);cursor:pointer}
+.fac svg{width:15px;height:15px}
+.fac.hide{display:none}
+.zone-tag{pointer-events:none;font:700 12px Inter;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);letter-spacing:.02em}
+.hidden-tags .zone-tag{display:none}
+
+/* ---------- UI column ---------- */
+#ui{position:fixed;inset:0;pointer-events:none}
+.col{position:absolute;left:0;top:0;bottom:0;width:100%;pointer-events:none}
+@media(min-width:900px){.col{width:var(--col)} }
+.col>*{pointer-events:auto}
+.topbar{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;gap:8px;align-items:center}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow-sm);flex:none}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);border:1px solid var(--line)}
+.search input{flex:1;border:0;background:none;font:inherit;outline:none;min-width:0;color:var(--ink)}
+.pill{height:44px;min-width:44px;padding:0 12px;border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:12.5px}
+.floors{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:12px;right:12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.floors::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:17px;background:var(--white);border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--brown);box-shadow:var(--shadow-sm);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:linear-gradient(135deg,#E8C276,#C8963E);border-color:#B98532;color:var(--ink)}
+.chip.dark.on{background:var(--ink);color:var(--gold-2);border-color:var(--ink)}
+
+/* map controls (right side of viewport) */
+.ctrls{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 116px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.cbtn{width:44px;height:44px;border-radius:14px;background:var(--white);border:1px solid var(--line);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--brown)}
+.cbtn.on{background:var(--ink);color:var(--gold-2);border-color:var(--ink)}
+.compass svg{transition:transform .1s linear}
+.legend{position:fixed;right:64px;top:calc(env(safe-area-inset-top) + 116px);background:rgba(255,253,248,.94);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:11.5px;box-shadow:var(--shadow-sm);pointer-events:auto;display:none}
+.legend.show{display:block}
+.legend div{display:flex;align-items:center;gap:6px;margin:2px 0}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* bottom sheet */
+.sheet{position:absolute;left:8px;right:8px;bottom:calc(var(--tab-h) + 8px + env(safe-area-inset-bottom));max-height:52vh;display:flex;flex-direction:column;background:var(--cream);border-radius:24px;box-shadow:var(--shadow);border:1px solid var(--line);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.sheet.collapsed{transform:translateY(calc(100% - 58px))}
+.handle{height:22px;display:grid;place-items:center;flex:none;cursor:pointer}
+.handle::before{content:"";width:42px;height:5px;border-radius:3px;background:#D5C3A2}
+.sheet-body{overflow:auto;padding:0 16px 16px;overscroll-behavior:contain}
+.h1{font:600 20px/1.2 Cinzel,serif;margin:2px 0 2px}
+.sub{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.btn{height:48px;border-radius:24px;padding:0 20px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#E8C276,#C8963E);color:var(--ink);box-shadow:0 6px 16px rgba(200,150,62,.35)}
+.btn.block{width:100%}
+.btn.dark{background:var(--ink);color:var(--gold-2);box-shadow:none}
+.btn.ghost{background:var(--white);border:1px solid var(--line);box-shadow:none;color:var(--brown)}
+.btn.sm{height:38px;padding:0 14px;font-size:13px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:12px}
+.list-item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.list-item:last-child{border-bottom:0}
+.thumb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff;font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:10px;background:var(--cream-2);color:var(--brown)}
+.seg{display:flex;background:var(--cream-2);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;height:34px;border-radius:11px;font-weight:600;font-size:12.5px;color:var(--brown)}
+.seg button.on{background:var(--ink);color:var(--gold-2)}
+.steps{margin:8px 0 0;padding:0;list-style:none}
+.steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px;color:var(--muted)}
+.steps li.cur{color:var(--ink);font-weight:600}
+.steps li.done{opacity:.45}
+.steps .n{width:24px;height:24px;border-radius:50%;background:var(--cream-2);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.steps li.cur .n{background:var(--gold);color:var(--ink)}
+.nav-hero{background:var(--ink);color:var(--white);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center}
+.nav-hero .big{font:600 17px/1.3 Inter}
+.nav-hero .ico{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#E8C276,#C8963E);display:grid;place-items:center;color:var(--ink);flex:none}
+.river{display:flex;gap:4px;margin-top:6px}
+.river button{flex:1;height:40px;border-radius:10px;color:#fff;font-size:10.5px;font-weight:700;line-height:1.1;opacity:.55;transition:opacity .2s,transform .2s}
+.river button.on{opacity:1;transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.river button.all{background:var(--ink);color:var(--gold-2)}
+.live{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+.live .dot{width:10px;height:10px;border-radius:50%;background:#BDB09A}
+.live.on .dot{background:var(--blue);box-shadow:0 0 0 4px rgba(47,127,224,.2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qa{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--brown);padding:8px 2px;border-radius:14px;background:var(--white);border:1px solid var(--line)}
+.qa svg{width:20px;height:20px}
+.qa-row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+
+/* tab bar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--tab-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--white);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;z-index:5}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);width:72px;padding:6px 0;border-radius:14px}
+.tab.on{color:var(--gold-3)}
+.tab.on svg{stroke:var(--gold)}
+
+/* full screens */
+.screen{position:absolute;left:0;right:0;top:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));overflow:auto;background:var(--cream);display:none;z-index:4}
+.screen.on{display:block}
+.pad{padding:16px}
+.hero{position:relative;min-height:330px;padding:calc(env(safe-area-inset-top) + 18px) 20px 26px;background:radial-gradient(120% 90% at 80% 0%,#4A3A26 0%,#221B15 55%,#16110D 100%);color:var(--white);overflow:hidden}
+.hero .sun{position:absolute;right:-40px;top:40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#F3CF85 0%,rgba(226,184,102,.35) 40%,transparent 70%)}
+.hero svg.pyr{position:absolute;left:-10px;right:-10px;bottom:0;width:calc(100% + 20px);height:150px;opacity:.9}
+.hero h1{font:600 30px/1.1 Cinzel,serif;margin:28px 0 6px;color:#F3DDAA;position:relative}
+.hero p{margin:0;color:#D9CBB0;position:relative;max-width:280px}
+.brand{display:flex;align-items:center;gap:10px;position:relative}
+.brand b{font:700 22px Cinzel,serif;color:#F3DDAA;letter-spacing:.08em}
+.brand small{display:block;font-size:9.5px;letter-spacing:.24em;color:#CDBB98}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.style{position:relative;height:104px;border-radius:18px;padding:12px;text-align:left;color:var(--white);overflow:hidden;border:2px solid transparent;background:linear-gradient(160deg,#5A4630,#2A2119)}
+.style.on{border-color:var(--gold-2);box-shadow:0 0 0 3px rgba(226,184,102,.3)}
+.style b{position:absolute;left:12px;bottom:10px;font-size:14px}
+.style small{position:absolute;left:12px;bottom:28px;font-size:11px;color:#D9CBB0}
+.style svg{width:30px;height:30px;stroke:var(--gold-2)}
+.field{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.field select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--white)}
+.toggle{width:46px;height:28px;border-radius:14px;background:#D8CCB6;position:relative;transition:background .2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:var(--gold)}
+.toggle.on::after{left:21px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips .chip{box-shadow:none}
+.timeline{position:relative;margin:12px 0 0;padding-left:22px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--gold),var(--gold-3))}
+.tl{position:relative;padding:6px 0 10px}
+.tl::before{content:"";position:absolute;left:-19px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--white);border:2px solid var(--gold)}
+.tl b{display:block;font-size:14px}
+.tl span{font-size:12px;color:var(--muted)}
+.section-title{font:600 17px Cinzel,serif;margin:18px 0 8px}
+
+/* quest */
+.passport{background:linear-gradient(160deg,#2B2219,#15100C);color:var(--white);border-radius:22px;padding:16px}
+.stamps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.stamp{aspect-ratio:1;border-radius:50%;border:2px dashed rgba(226,184,102,.45);display:grid;place-items:center;text-align:center;font-size:9.5px;font-weight:700;color:rgba(226,184,102,.6);padding:4px;line-height:1.1}
+.stamp.got{border:2px solid var(--gold-2);background:radial-gradient(circle,#E8C276,#B98532);color:var(--ink);transform:rotate(-8deg)}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#E8C276,#C8963E);border-radius:4px;transition:width .5s}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+.badge .hex{width:56px;height:62px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#E3D7C2;display:grid;place-items:center;color:#fff}
+.badge.got .hex{background:linear-gradient(135deg,#E8C276,#A8772A)}
+.badge.got{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats b{display:block;font:700 20px Inter;color:var(--ink)}
+.stats span{font-size:11px;color:var(--muted)}
+.trail-box{background:var(--ink);border-radius:20px;padding:10px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+
+/* toast */
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,calc(-100% - 40px));background:var(--ink);color:var(--white);padding:10px 16px;border-radius:16px;box-shadow:var(--shadow);font-weight:600;font-size:13.5px;display:flex;gap:10px;align-items:center;z-index:20;transition:transform .35s cubic-bezier(.2,.8,.2,1);max-width:92vw;pointer-events:none}
+.toast.show{transform:translate(-50%,0)}
+.toast .ico{color:var(--gold-2)}
+.placing-hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(28,23,19,.88);color:#fff;padding:12px 16px;border-radius:14px;font-weight:600;display:none;z-index:10;pointer-events:none}
+.placing .placing-hint{display:block}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);color:#F3DDAA;z-index:50;transition:opacity .6s}
+.loading.done{opacity:0;pointer-events:none}
+.loading .display{font-size:26px;letter-spacing:.3em}
+
+body.a11y{font-size:17px}
+body.a11y .pin-name{display:block;font-size:13px}
+body.a11y .sub{color:#5B4E3D}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:899px){
+  #zin,#zout{display:none}
+  .legend{display:none!important}
+  .sheet{max-height:46vh}
+}
+@media(min-width:900px){
+  .sheet{max-height:58vh}
+  .screen{right:auto;width:var(--col);box-shadow:var(--shadow)}
+  .tabbar{right:auto;width:var(--col);border-right:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="labels"></div></div>
+<div class="loading" id="loading"><div style="text-align:center">
+  <svg width="64" height="54" viewBox="0 0 64 54"><path d="M32 2 62 52H2Z" fill="none" stroke="#E2B866" stroke-width="2.5"/><path d="M32 2 44 52" stroke="#E2B866" stroke-width="2"/></svg>
+  <div class="display" style="margin-top:14px">GEM</div><div style="font-size:11px;letter-spacing:.3em;color:#CDBB98;margin-top:4px">JOURNEY</div></div></div>
+
+<div id="ui">
+  <div class="col">
+    <!-- MAP overlay -->
+    <div class="topbar" id="topbar">
+      <div class="logo" aria-hidden="true"><svg width="26" height="22" viewBox="0 0 64 54"><path d="M32 2 62 52H2Z" fill="#E2B866"/><path d="M32 2 44 52H62Z" fill="#B98532"/></svg></div>
+      <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" autocomplete="off" data-i18n-ph="search" placeholder="Search artefacts, galleries, facilities…" aria-label="Search"></label>
+      <button class="pill" id="lang" aria-label="Switch language">ع</button>
+      <button class="pill" id="a11y" aria-label="Accessibility mode"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5m0 0-3 6m3-6 3 6"/></svg></button>
+    </div>
+    <div class="floors" id="floors" role="tablist" aria-label="Floors"></div>
+    <section class="sheet" id="sheet" aria-live="polite">
+      <div class="handle" id="handle" role="button" aria-label="Expand or collapse panel"></div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </section>
+
+    <!-- HOME -->
+    <section class="screen" id="screen-home"></section>
+    <!-- QUEST -->
+    <section class="screen" id="screen-quest"></section>
+    <!-- MEMORIES -->
+    <section class="screen" id="screen-memories"></section>
+
+    <nav class="tabbar" id="tabbar" aria-label="Main">
+      <button class="tab" data-tab="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="home">Plan</span></button>
+      <button class="tab on" data-tab="map"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span data-i18n="map">Map</span></button>
+      <button class="tab" data-tab="quest"><svg class="i" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4m8-4h4a3 3 0 0 1-4 4M12 13v4m-4 4h8m-6-4h4"/></svg><span data-i18n="quest">Quest</span></button>
+      <button class="tab" data-tab="memories"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span data-i18n="memories">Memories</span></button>
+    </nav>
+  </div>
+  <div class="ctrls" id="ctrls">
+    <button class="cbtn compass" id="compass" aria-label="Reset north"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 15 12H9z" fill="#C8963E" stroke="none"/><path d="M12 21 9 12h6z" fill="#BDB09A" stroke="none"/></svg></button>
+    <button class="cbtn" id="locate" aria-label="Center on my location"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    <button class="cbtn" id="explodeBtn" aria-label="Exploded floors view"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></button>
+    <button class="cbtn" id="zin" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="cbtn" id="zout" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+<div class="toast" id="toast"><span class="ico">✦</span><span id="toastText"></span></div>
+<div class="placing-hint" id="placingHint">Tap the map where you are standing</div>
+<input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =====================================================================
+   GEM JOURNEY — concept 3D wayfinding map for the Grand Egyptian Museum
+   World units = metres. x = east, z = south, y = up. Origin ≈ Grand Hall.
+   Layout is approximate, traced from the official brochure / gem.eg maps.
+   ===================================================================== */
+
+// ---------------------------------------------------------------- icons
+const IC = {
+  wc:'<path d="M7 4.5a1.5 1.5 0 1 0 0 .01M17 4.5a1.5 1.5 0 1 0 0 .01M5 8h4l1 6H8v6H6v-6H4zM15 8h4l-1 5v7h-2v-7l-1-5"/>',
+  cafe:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3m4-3v3"/>',
+  prayer:'<path d="M12 3a6 6 0 0 0 0 12 6 6 0 0 1 0-12zM5 21h14M7 21v-4h10v4"/>',
+  lift:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="m9 9 3-3 3 3m-6 6 3 3 3-3"/>',
+  shop:'<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>',
+  exit:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9.5v.5"/>',
+  stairs:'<path d="M4 20h5v-5h5v-5h5V5"/>',
+  walk:'<circle cx="13" cy="4" r="1.8"/><path d="m9 21 2-6 3 3v3m-3-6 1-6-4 2-1 3m5-5 3 4 3 1"/>',
+  flag:'<path d="M5 21V4m0 0h11l-2 4 2 4H5"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  play:'<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/>',
+  hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V3.5a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-3-5a1.5 1.5 0 0 1 2.5-1.7L8 15"/>',
+  leaf:'<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>',
+  gps:'<path d="M3 11 21 3l-8 18-2-8z"/>',
+};
+const svg = (k, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24">${IC[k]||''}</svg>`;
+
+// ---------------------------------------------------------------- i18n
+const T = {
+  en:{home:'Plan',map:'Map',quest:'Quest',memories:'Memories',search:'Search artefacts, galleries, facilities…',whereTo:'Where to?',start:'Start route',stop:'End',build:'Build my visit plan',site:'Site',all:'All floors',galleries:'Galleries',live:'Live location',off:'off',nav:'Navigate here',here:'You are here',from:'From',arrive:'Arrive at',timeRiver:'Time River',setLoc:'Set my location',sim:'Simulate walk',gps:'Use GPS',nearby:'Find nearest',passport:'Your Passport',share:'Share memory card'},
+  ar:{home:'الخطة',map:'الخريطة',quest:'المغامرة',memories:'الذكريات',search:'ابحث عن القطع والقاعات والمرافق…',whereTo:'إلى أين؟',start:'ابدأ المسار',stop:'إنهاء',build:'خطط زيارتي',site:'الموقع',all:'كل الطوابق',galleries:'القاعات',live:'الموقع المباشر',off:'متوقف',nav:'اذهب إلى هنا',here:'أنت هنا',from:'من',arrive:'الوصول إلى',timeRiver:'نهر الزمن',setLoc:'حدد موقعي',sim:'محاكاة المشي',gps:'استخدم GPS',nearby:'الأقرب',passport:'جواز سفرك',share:'شارك بطاقة الذكريات'},
+};
+let LANG = 'en';
+const t = k => (T[LANG][k] ?? T.en[k] ?? k);
+const nm = p => (LANG==='ar' && p.ar) ? p.ar : p.name;
+
+// ---------------------------------------------------------------- floors
+const FLOORS = [
+  {id:'G', y:0,  label:'G',  long:'Ground'},
+  {id:'1', y:8,  label:'1',  long:'Level 1'},
+  {id:'2', y:16, label:'2',  long:'Level 2'},
+  {id:'3', y:24, label:'3',  long:'Level 3 · Galleries'},
+];
+const FY = {G:0,'1':8,'2':16,'3':24};
+const FIDX = {G:0,'1':1,'2':2,'3':3};
+const EXPLODE_K = 1.7;
+let explode = 0;
+const S = () => 1 + explode*EXPLODE_K;
+const wy = y => y*S();
+const stairY = x => Math.max(0, Math.min(24, (-5 - x) * 24/64));
+
+// ---------------------------------------------------------------- footprints (x,z)
+const TEETH = [[-118,60],[-112,54],[-118,34],[-112,28],[-118,8],[-112,2],[-118,-18],[-112,-24],[-118,-44],[-112,-50],[-118,-70]];
+const L0 = [[-112,-80],[-20,-80],[118,15],[80,60],[18,60],[10,68],[2,60],[-112,80],...TEETH];
+const L12 = [[-26,-78],[-20,-78],[33,-42],[-26,-42]];
+const L3 = [[-112,-78],[-16,-77],[-6,0],[-2,60],[-112,78],...TEETH];
+const L3_HOLE = [[-69,-41],[-22,-41],[-22,1],[-69,1]];
+
+// ---------------------------------------------------------------- eras & galleries
+const ERAS = [
+  {c:'#5E7F55', years:'c. 700,000 – 2034 BC', name:'Prehistory to Old Kingdom', ar:'ما قبل التاريخ حتى الدولة القديمة'},
+  {c:'#4F7FA6', years:'c. 2034 – 1550 BC', name:'Middle Kingdom', ar:'الدولة الوسطى'},
+  {c:'#C9822F', years:'c. 1550 – 1069 BC', name:'New Kingdom', ar:'الدولة الحديثة'},
+  {c:'#A5443A', years:'c. 1069 BC – AD 394', name:'Late, Ptolemaic & Roman', ar:'العصر المتأخر والبطلمي والروماني'},
+];
+const THEMES = [
+  {name:'Society', ar:'المجتمع', d:'Daily life, work, family and community'},
+  {name:'Kingship', ar:'الملكية', d:'Rulers, power and the state'},
+  {name:'Beliefs', ar:'المعتقدات', d:'Gods, temples, death and the afterlife'},
+];
+const GNUM = [[1,2,3],[6,5,4],[7,8,9],[12,11,10]]; // [row][col]
+const GAL = []; // {n,row,col,poly,cx,cz}
+for (let r=0;r<4;r++) for (let c=0;c<3;c++){
+  const x0=-106+r*21, x1=x0+19, z0=4+c*18, z1=z0+15, sh=z=>0.2*(z-4);
+  const poly=[[x0+sh(z0),z0],[x1+sh(z0),z0],[x1+sh(z1),z1],[x0+sh(z1),z1]];
+  const cz=(z0+z1)/2, cx=(x0+x1)/2+sh(cz);
+  GAL.push({n:GNUM[r][c], row:r, col:c, poly, cx, cz});
+}
+const galBy = n => GAL.find(g=>g.n===n);
+const CAVES = [
+  {n:1, a:2, b:5, name:'Cave 1 · Priestesses of Goddess Hathor'},
+  {n:2, a:4, b:9, name:'Cave 2 · Valley of the Kings'},
+  {n:3, a:6, b:7, name:'Cave 3 · Deir el-Medina'},
+  {n:4, a:7, b:12, name:'Cave 4 · Underwater Cities'},
+];
+const TUT_A = [[-104,-74],[-26,-74],[-26,-62],[-104,-62]];
+const TUT_B = [[-96,-58],[-26,-58],[-26,-46],[-96,-46]];
+
+// ---------------------------------------------------------------- graph
+// node: [x, z, floor, name?, y?]   floor 'S' = on the Grand Staircase
+const N = {
+  tix:[-150,172,'G','Ticketing & Entrance'], walkW:[-70,118,'G'], obel:[4,108,'G','Hanging Obelisk'],
+  ent:[10,63,'G','Main Entrance'], foy:[10,50,'G','Entrance foyer'], info:[0,44,'G','Information desk'],
+  gh:[22,24,'G','Grand Hall'], ram:[22,10,'G','Ramesses II'], mer:[36,-6,'G','Merenptah victory column'],
+  pto:[8,-20,'G','Ptolemaic royal colossi'], sb:[-1,-19,'G','Grand Staircase (bottom)'], nG:[4,-40,'G'],
+  liftG:[-22,-46,'G','Lift'], incG:[-2,-36,'G','Inclined lift'],
+  glass:[74,20,'G','Glass Hall'], sanh:[86,22,'G','Ramesses II of Tanis'], prayer:[66,2,'G','Prayer room'],
+  tmpD:[-30,34,'G'], tmp:[-66,40,'G','Temporary exhibitions'], shops:[-17,53,'G','Shops'], food:[36,53,'G','Restaurants & cafés'], wcG:[52,34,'G','Restrooms'],
+  east1:[70,84,'G'], east2:[136,36,'G'], boats:[122,-60,'G',"Khufu's Boats Museum"],
+  sA:[-21,-19,'S',null,stairY(-21)], sB:[-37,-19,'S','Ten statues of Senusret I',stairY(-37)], sC:[-53,-19,'S',null,stairY(-53)],
+  sTop:[-71,-19,'3','Grand Staircase (top)'], incT:[-71,-38,'3','Inclined lift'],
+  top:[-80,-20,'3','Grand Staircase landing'], view:[-102,-20,'3','Pyramids View'], wc3:[-100,-36,'3','Restrooms'],
+  gate:[-78,-43,'3','Tutankhamun Galleries'], tB1:[-60,-52,'3'], tB2:[-32,-52,'3'], tA2:[-32,-68,'3'], tA1:[-66,-68,'3','Golden mask & treasures'], tA0:[-98,-68,'3'], tB0:[-90,-52,'3'],
+  lift3:[-22,-46,'3','Lift'], cE:[-16,-30,'3'], cE2:[-12,8,'3'], gEnt:[-84,2,'3','Main Galleries entrance'],
+  lift1:[-22,-46,'1','Lift'], l1c:[-6,-50,'1'], sak:[-8,-62,'1','Saqqara King List'], mr:[14,-52,'1','Mixed-reality hall'],
+  lift2:[-22,-46,'2','Lift'], l2c:[-6,-50,'2'], cm:[2,-58,'2',"Children's Museum"],
+};
+GAL.forEach(g=>{ N['g'+g.n]=[g.cx,g.cz,'3','Gallery '+String(g.n).padStart(2,'0')]; });
+CAVES.forEach(c=>{ const a=galBy(c.a), b=galBy(c.b); N['cave'+c.n]=[(a.cx+b.cx)/2,(a.cz+b.cz)/2,'3',c.name]; });
+
+const E = []; // [a,b,type]
+const w = (...ids)=>{ for(let i=1;i<ids.length;i++) E.push([ids[i-1],ids[i],'walk']); };
+w('tix','walkW','obel','ent'); w('ent','foy','gh'); w('foy','info'); w('foy','shops','tmpD','tmp'); w('foy','food','wcG','gh');
+w('gh','ram','mer','prayer'); w('gh','glass','sanh'); w('glass','prayer'); w('ram','pto','sb'); w('mer','pto'); w('pto','nG','liftG'); w('nG','incG'); w('sb','incG'); w('gh','tmpD');
+w('ent','east1','east2','boats');
+E.push(['sb','sA','stairs'],['sA','sB','stairs'],['sB','sC','stairs'],['sC','sTop','stairs']);
+E.push(['incG','incT','incline']);
+w('sTop','top','view','wc3'); w('incT','top'); w('top','gate'); w('top','gEnt','g1');
+w('gate','tB1','tB2','tA2','tA1','tA0','tB0','gate'); w('lift3','tB2'); w('lift3','cE','cE2','g12');
+w('lift1','l1c','sak'); w('l1c','mr'); w('lift2','l2c','cm');
+E.push(['liftG','lift1','lift'],['lift1','lift2','lift'],['lift2','lift3','lift']);
+// gallery grid
+const caveBetween = (a,b)=>CAVES.find(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a));
+for (const g of GAL){
+  for (const h of GAL){
+    if (g.n>=h.n) continue;
+    const adj = (g.row===h.row && Math.abs(g.col-h.col)===1) || (g.col===h.col && Math.abs(g.row-h.row)===1);
+    if (!adj) continue;
+    const cv = caveBetween(g.n,h.n);
+    if (cv) { w('g'+g.n,'cave'+cv.n,'g'+h.n); } else w('g'+g.n,'g'+h.n);
+  }
+}
+const nodeY = id => { const n=N[id]; return n[4]!==undefined ? n[4] : FY[n[2]] ?? 0; };
+const nodeFloor = id => { const n=N[id]; return n[2]==='S' ? (n[4]>12?'3':'G') : n[2]; };
+const ADJ = {}; Object.keys(N).forEach(k=>ADJ[k]=[]);
+E.forEach(([a,b,type])=>{
+  if(!N[a]||!N[b]) { console.warn('bad edge',a,b); return; }
+  const [ax,az]=N[a],[bx,bz]=N[b]; const dy=nodeY(a)-nodeY(b);
+  const len=Math.hypot(ax-bx,az-bz,dy);
+  ADJ[a].push({to:b,type,len}); ADJ[b].push({to:a,type,len});
+});
+
+function dijkstra(from, to, mode='shortest'){
+  const dist={}, prev={}, done=new Set(); Object.keys(N).forEach(k=>dist[k]=Infinity); dist[from]=0;
+  while(true){
+    let u=null, best=Infinity; for(const k in dist) if(!done.has(k)&&dist[k]<best){best=dist[k];u=k;}
+    if(u===null||u===to) break; done.add(u);
+    for(const e of ADJ[u]){
+      if(mode==='stepfree' && e.type==='stairs') continue;
+      let c=e.len;
+      if(e.type==='lift') c += 25;                  // waiting time
+      if(e.type==='incline') c += 30;
+      if(mode==='recommended' && (e.type==='lift'||e.type==='incline')) c*=3; // prefer the Grand Staircase experience
+      if(mode==='stepfree' && e.type==='stairs') c=Infinity;
+      if(dist[u]+c<dist[e.to]){dist[e.to]=dist[u]+c; prev[e.to]=u;}
+    }
+  }
+  if(dist[to]===Infinity) return null;
+  const path=[to]; while(path[0]!==from) path.unshift(prev[path[0]]);
+  return path;
+}
+const edgeType=(a,b)=>ADJ[a].find(e=>e.to===b)?.type||'walk';
+const pathLen = p => { let s=0; for(let i=1;i<p.length;i++) s+=ADJ[p[i-1]].find(e=>e.to===p[i]).len; return s; };
+
+// ---------------------------------------------------------------- places (search + pins)
+const PLACES = [
+  {id:'ram', n:1, star:true, name:'Colossus of Ramesses II', ar:'تمثال الملك رمسيس الثاني', floor:'G', node:'ram', x:22,z:6, h:15, type:'Landmark', min:10, tags:['history','art'], d:'The 11 m, 83-tonne granite colossus that greets every visitor in the Grand Hall.'},
+  {id:'mer', n:2, name:'Victory column of Merenptah', ar:'عمود النصر للملك مرنبتاح', floor:'G', node:'mer', x:38,z:-10, h:11, type:'Landmark', min:5, tags:['history'], d:'A granite column celebrating the victories of Ramesses II’s son and successor.'},
+  {id:'pto', n:3, name:'Ptolemaic king & queen', ar:'تمثالا الملك والملكة من العصر البطلمي', floor:'G', node:'pto', x:12,z:-24, h:10, type:'Landmark', min:5, tags:['art'], d:'Colossal red-granite royal pair, raised from the sunken city of Abu Qir.'},
+  {id:'sen', n:4, name:'Ten statues of Senusret I', ar:'التماثيل العشرة للملك سنوسرت', floor:'S', node:'sB', x:-37,z:-29, h:7, type:'Grand Staircase', min:10, tags:['art','history'], d:'Ten seated limestone statues of the Middle Kingdom king, lining the Grand Staircase.'},
+  {id:'sanh', n:5, name:'Ramesses II of Tanis', ar:'تمثال الملك رمسيس الثاني (صان الحجر)', floor:'G', node:'sanh', x:88,z:26, h:10, type:'Landmark', min:5, tags:['art'], d:'Statue of Ramesses II from San el-Hagar (Tanis), standing in the light of the Glass Hall.'},
+  {id:'tmp', n:6, name:'Temporary exhibitions', ar:'قاعات المعرض المؤقت', floor:'G', node:'tmp', x:-70,z:40, h:5, type:'Exhibitions', min:20, tags:['art'], d:'Changing exhibitions on the ground floor beneath the Main Galleries.'},
+  {id:'sak', n:7, name:'Saqqara King List', ar:'قائمة ملوك سقارة', floor:'1', node:'sak', x:-8,z:-64, h:5, type:'Landmark', min:10, tags:['history'], d:'A carved list of royal names from the tomb of Tjuloy at Saqqara — Egypt’s history in one wall.'},
+  {id:'mr', n:8, name:'Mixed-reality hall', ar:'قاعة الواقع المختلط الافتراضي', floor:'1', node:'mr', x:14,z:-54, h:5, type:'Experience', min:20, tags:['interactive'], d:'Immersive mixed-reality experiences of ancient Egypt.'},
+  {id:'cm', n:9, name:"Children's Museum", ar:'متحف الأطفال', floor:'2', node:'cm', x:2,z:-60, h:5, type:'Family', min:30, tags:['interactive','family'], d:'Hands-on zones: the Nile, rulers, daily life, myths & mummification, science, and an archaeology dig.'},
+  {id:'tut', n:10, star:true, name:'Tutankhamun Galleries', ar:'قاعات توت عنخ آمون', floor:'3', node:'tA1', x:-66,z:-68, h:6, type:'Galleries', min:60, tags:['history','art'], d:'The complete tomb collection of Tutankhamun — over 5,000 objects, including the golden mask and throne — shown together for the first time.'},
+  {id:'main', n:11, star:true, name:'Main Galleries', ar:'قاعات العرض الرئيسية', floor:'3', node:'g1', x:-62,z:28, h:7, type:'Galleries', min:60, tags:['history'], d:'Twelve galleries arranged by era (rows) and theme — Society, Kingship and Beliefs (columns), plus four “caves”.'},
+  {id:'view', n:'◆', name:'Pyramids View', ar:'إطلالة الأهرامات', floor:'3', node:'view', x:-104,z:-20, h:8, type:'Viewpoint', min:5, tags:['relax'], d:'At the top of the Grand Staircase, a floor-to-ceiling window frames the Giza pyramids 2 km away.'},
+  {id:'stairs', n:'▲', name:'Grand Staircase', ar:'الدرج العظيم', floor:'S', node:'sA', x:-20,z:-12, h:6, type:'Architecture', min:15, tags:['art','history'], d:'64 m long and rising 24 m, lined with colossal statues and ending at the pyramids view.'},
+];
+GAL.forEach(g=>{ const e=ERAS[g.row], th=THEMES[g.col];
+  PLACES.push({id:'g'+g.n, gal:g, name:`Gallery ${String(g.n).padStart(2,'0')} · ${th.name}`, ar:`القاعة ${g.n} · ${th.ar}`, floor:'3', node:'g'+g.n, x:g.cx, z:g.cz, h:4, type:e.name, min:12, tags:['history'], d:`${th.d} — ${e.name} (${e.years}).`, era:g.row});
+});
+CAVES.forEach(c=>PLACES.push({id:'cave'+c.n, name:c.name, floor:'3', node:'cave'+c.n, x:N['cave'+c.n][0], z:N['cave'+c.n][1], h:3, type:'Cave gallery', min:8, tags:['history'], d:'One of four intimate “cave” galleries set between the main gallery rows.'}));
+PLACES.push({id:'boats', name:"Khufu's Boats Museum", ar:'متحف مراكب خوفو', floor:'G', node:'boats', x:122,z:-60, h:22, type:'Museum', min:30, tags:['history'], site:true, d:'Khufu’s 4,500-year-old cedar solar boat in its own building on the complex.'});
+PLACES.push({id:'obel', name:'Hanging Obelisk', ar:'المسلة المعلقة', floor:'G', node:'obel', x:4,z:108, h:22, type:'Plaza', min:5, tags:['art'], site:true, d:'The obelisk of Ramesses II, suspended so visitors can see his cartouche on its base.'});
+const FAC = [
+  {type:'wc', node:'wcG', floor:'G'}, {type:'wc', node:'wc3', floor:'3'},
+  {type:'cafe', node:'food', floor:'G'}, {type:'shop', node:'shops', floor:'G'}, {type:'prayer', node:'prayer', floor:'G'},
+  {type:'info', node:'info', floor:'G'}, {type:'exit', node:'ent', floor:'G'},
+  {type:'lift', node:'liftG', floor:'G'}, {type:'lift', node:'lift1', floor:'1'}, {type:'lift', node:'lift2', floor:'2'}, {type:'lift', node:'lift3', floor:'3'}, {type:'lift', node:'incG', floor:'G'},
+];
+const FAC_NAME = {wc:'Restrooms',cafe:'Café',shop:'Shop',prayer:'Prayer room',info:'Information',exit:'Exit',lift:'Lift'};
+const placeBy = id => PLACES.find(p=>p.id===id);
+
+// ---------------------------------------------------------------- persistent journey state
+const store = JSON.parse(localStorage.getItem('gem-journey-v1')||'null') || {stamps:{}, visits:[], dist:0, trail:[], start:null};
+const photos = []; // session only
+const save = () => { store.trail = store.trail.slice(-1500); localStorage.setItem('gem-journey-v1', JSON.stringify(store)); };
+
+// ---------------------------------------------------------------- three setup
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const labelR = new CSS2DRenderer({element:document.getElementById('labels')});
+labelR.setSize(innerWidth, innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#F3E7D2');
+scene.fog = new THREE.Fog('#F1E4CC', 900, 4200);
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 1, 8000);
+camera.position.set(260,330,420);
+const controls = new MapControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = 1.32; controls.minDistance = 25; controls.maxDistance = 2600;
+controls.target.set(0,0,0);
+
+scene.add(new THREE.HemisphereLight('#FFF6E4', '#B89B6E', 1.25));
+const sun = new THREE.DirectionalLight('#FFE2B0', 2.2);
+sun.position.set(-260, 320, 160); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-260,right:260,top:260,bottom:-260,near:10,far:1200}); sun.shadow.bias=-0.0006;
+scene.add(sun);
+
+// ---------------------------------------------------------------- geometry helpers
+const mat = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:.85, metalness:0, ...o});
+function shapeOf(pts, holes=[]){ const s=new THREE.Shape(); pts.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z)); holes.forEach(h=>{const p=new THREE.Path(); h.forEach(([x,z],i)=>i?p.lineTo(x,-z):p.moveTo(x,-z)); s.holes.push(p);}); return s; }
+function slab(pts, depth, material, y=0, holes=[]){ const g=new THREE.ExtrudeGeometry(shapeOf(pts,holes),{depth,bevelEnabled:false}); g.rotateX(-Math.PI/2); const m=new THREE.Mesh(g,material); m.position.y=y; m.castShadow=true; m.receiveShadow=true; return m; }
+function walls(pts, h, material, door=5){
+  const g=new THREE.Group();
+  for(let i=0;i<pts.length;i++){
+    const [ax,az]=pts[i],[bx,bz]=pts[(i+1)%pts.length]; const L=Math.hypot(bx-ax,bz-az); const th=Math.atan2(-(bz-az),bx-ax);
+    const segs = L>door*2.6 ? [[0,L/2-door/2],[L/2+door/2,L]] : [[0,L]];
+    for(const [s,e] of segs){ const len=e-s; if(len<.5) continue; const mid=(s+e)/2;
+      const m=new THREE.Mesh(new THREE.BoxGeometry(len,h,.5),material); m.position.set(ax+(bx-ax)*mid/L, h/2, az+(bz-az)*mid/L); m.rotation.y=th; m.castShadow=true; m.receiveShadow=true; g.add(m); }
+  }
+  return g;
+}
+function pip(x,z,poly){ let c=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const [xi,zi]=poly[i],[xj,zj]=poly[j]; if(((zi>z)!==(zj>z)) && (x<(xj-xi)*(z-zi)/(zj-zi)+xi)) c=!c; } return c; }
+function zRange(poly,x){ const zs=[]; for(let i=0;i<poly.length;i++){ const [ax,az]=poly[i],[bx,bz]=poly[(i+1)%poly.length]; if((ax-x)*(bx-x)<=0 && ax!==bx){ zs.push(az+(bz-az)*(x-ax)/(bx-ax)); } } return zs.length>1?[Math.min(...zs),Math.max(...zs)]:null; }
+function rand(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+function statue(h, material){
+  const g=new THREE.Group(); const add=(geo,y,ry=0)=>{const m=new THREE.Mesh(geo,material); m.position.y=y; m.rotation.y=ry; m.castShadow=true; g.add(m);};
+  add(new THREE.BoxGeometry(h*.34,h*.12,h*.3), h*.06);
+  add(new THREE.CylinderGeometry(h*.09,h*.11,h*.42,8), h*.33);
+  add(new THREE.CylinderGeometry(h*.13,h*.09,h*.26,8), h*.67);
+  add(new THREE.CylinderGeometry(h*.05,h*.12,h*.14,4), h*.85, Math.PI/4);
+  add(new THREE.SphereGeometry(h*.065,12,10), h*.87);
+  add(new THREE.CylinderGeometry(h*.03,h*.05,h*.1,8), h*.98);
+  return g;
+}
+function canvasTex(draw, size=256, rep=1){ const c=document.createElement('canvas'); c.width=c.height=size; draw(c.getContext('2d'),size); const tx=new THREE.CanvasTexture(c); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(rep,rep); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=4; return tx; }
+
+// ---------------------------------------------------------------- pins
+const labelObjs = []; // {obj, floor, kind}
+function addLabel(parent, el, x, y, z, floor, kind){ const o=new CSS2DObject(el); o.position.set(x,y,z); parent.add(o); labelObjs.push({obj:o, floor, kind}); return o; }
+function pinEl(p){ const el=document.createElement('div'); el.className='pin'+(p.star?' star':'')+(p.site?' site':''); el.innerHTML=`<div class="pin-badge">${p.n??'★'}</div><div class="pin-name">${nm(p)}</div>`; el.addEventListener('click',ev=>{ev.stopPropagation(); openPlace(p);}); el.dataset.place=p.id; return el; }
+
+// ---------------------------------------------------------------- SITE
+const siteGroup = new THREE.Group(); scene.add(siteGroup);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000,9000), mat('#E6D3AE')); ground.rotation.x=-Math.PI/2; ground.position.y=-0.8; ground.receiveShadow=true; scene.add(ground);
+const SITE = [[-200,200],[-200,-250],[150,-250],[205,-100],[230,60],[215,205]];
+siteGroup.add(slab(SITE, .4, mat('#EFE3CB'), -.8));
+const paving = mat('#E9DDC6'), green = mat('#A9B07A'), roadM = mat('#9A9287'), parkM=mat('#C9C2B4');
+siteGroup.add(slab([[-110,82],[120,62],[150,150],[160,200],[-140,200],[-140,110]], .2, paving, -.4));
+const gardens = {
+  sculpture:[[-190,92],[-118,84],[-110,150],[-190,160]],
+  palm:[[22,128],[180,108],[200,196],[16,196]],
+  terraced:[[30,-92],[128,-6],[160,-60],[78,-150]],
+  west:[[-190,-60],[-125,-62],[-124,70],[-190,80]],
+};
+Object.values(gardens).forEach(p=>siteGroup.add(slab(p,.35,green,-.4)));
+// roads & parking
+siteGroup.add(slab([[-600,214],[600,214],[600,232],[-600,232]],.1,roadM,-.75));
+siteGroup.add(slab([[236,-600],[256,-600],[256,600],[236,600]],.1,roadM,-.75));
+[[[150,-200],[220,-200],[205,-120],[150,-120]],[[-190,165],[-150,165],[-150,200],[-190,200]],[[175,120],[215,120],[215,190],[175,190]]].forEach(p=>siteGroup.add(slab(p,.12,parkM,-.5)));
+// palms (instanced)
+{
+  const pts=[]; const R=rand(7);
+  for(let x=-200;x<230;x+=11) for(let z=-160;z<200;z+=11){ const jx=x+R()*4, jz=z+R()*4; if(pip(jx,jz,gardens.palm)||pip(jx,jz,gardens.terraced)||pip(jx,jz,gardens.sculpture)||(pip(jx,jz,gardens.west)&&R()<.5)) pts.push([jx,jz]); }
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.5,9,6), mat('#8C6B47'), pts.length);
+  const crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.2,0), mat('#6F8A4E',{flatShading:true}), pts.length);
+  const m4=new THREE.Matrix4();
+  pts.forEach(([x,z],i)=>{ m4.makeTranslation(x,4.5,z); trunk.setMatrixAt(i,m4); m4.compose(new THREE.Vector3(x,9.5,z), new THREE.Quaternion(), new THREE.Vector3(1,.55,1)); crown.setMatrixAt(i,m4); });
+  trunk.castShadow=crown.castShadow=true; siteGroup.add(trunk,crown);
+}
+// hanging obelisk
+{
+  const g=new THREE.Group(); const stone=mat('#B08957'), dark=mat('#3A2E22');
+  const base=new THREE.Mesh(new THREE.BoxGeometry(12,1.2,12),mat('#D9CBB0')); base.position.y=.6; base.receiveShadow=true; g.add(base);
+  const ob=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.15,16,4),stone); ob.rotation.y=Math.PI/4; ob.position.y=4+8; ob.castShadow=true; g.add(ob);
+  const pyr=new THREE.Mesh(new THREE.ConeGeometry(.8,1.6,4),mat('#E2B866',{metalness:.6,roughness:.3})); pyr.rotation.y=Math.PI/4; pyr.position.y=4+16.8; g.add(pyr);
+  for(const [x,z] of [[-3.2,-3.2],[3.2,-3.2],[3.2,3.2],[-3.2,3.2]]){ const p=new THREE.Mesh(new THREE.BoxGeometry(.5,4,.5),dark); p.position.set(x,3,z); g.add(p); }
+  g.position.set(4,0,108); siteGroup.add(g);
+}
+// Khufu's boats museum
+{ const b=slab([[100,-84],[146,-64],[138,-36],[94,-56]],16,mat('#D7C7A8')); siteGroup.add(b);
+  const r=slab([[100,-84],[146,-64],[138,-36],[94,-56]],.8,mat('#C8963E',{metalness:.3,roughness:.5}),16); siteGroup.add(r); }
+// conservation centre
+siteGroup.add(slab([[-120,-226],[60,-222],[58,-186],[-118,-190]],10,mat('#CDBEA2')));
+// pyramids steps (terraces)
+for(let i=0;i<7;i++) siteGroup.add(slab([[-190+i*6,-80+i*4],[-120,-80+i*4],[-120,-120],[-190+i*6,-120]],1.5+i*1.5,mat(i%2?'#E3D3B5':'#D9C7A6'),-.4));
+// Giza pyramids on the horizon (~2 km west)
+{ const pm=mat('#D9BE8C',{flatShading:true});
+  [[-1900,-260,230,139],[-2100,40,215,136],[-2260,300,105,65]].forEach(([x,z,b,h])=>{ const p=new THREE.Mesh(new THREE.ConeGeometry(b/Math.SQRT2,h,4),pm); p.rotation.y=Math.PI/4; p.position.set(x,h/2-1,z); scene.add(p); });
+}
+
+// ---------------------------------------------------------------- BUILDING SHELL (site view)
+const facadeTex = canvasTex((c,s)=>{ c.fillStyle='#EFE5D1'; c.fillRect(0,0,s,s); const n=8, d=s/n, R=rand(3);
+  for(let r=0;r<n;r++) for(let k=0;k<n*2;k++){ const x=(k/2)*d, y=r*d, up=k%2===0; c.beginPath(); if(up){c.moveTo(x,y+d);c.lineTo(x+d/2,y);c.lineTo(x+d,y+d);} else {c.moveTo(x,y);c.lineTo(x+d,y);c.lineTo(x+d/2,y+d);} c.closePath();
+    const v=R(); c.fillStyle = v<.12?'#C8963E': v<.3?'#E2D3B4':'#F3EBDC'; c.fill(); c.strokeStyle='#D8C9AA'; c.lineWidth=1.2; c.stroke(); } }, 256);
+facadeTex.repeat.set(1/26,1/26);
+const roofTex = canvasTex((c,s)=>{ c.fillStyle='#D9CDB5'; c.fillRect(0,0,s,s); c.strokeStyle='#C6B797'; c.lineWidth=3; for(let i=0;i<s;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i,s);c.stroke();} },128);
+roofTex.repeat.set(1/30,1/30);
+const shell = new THREE.Group(); scene.add(shell);
+{
+  const geo=new THREE.ExtrudeGeometry(shapeOf(L0),{depth:30,bevelEnabled:false}); geo.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(geo,[new THREE.MeshStandardMaterial({map:roofTex,roughness:.9}), new THREE.MeshStandardMaterial({map:facadeTex,roughness:.7})]);
+  m.castShadow=m.receiveShadow=true; shell.add(m);
+  const ridge=mat('#CBBB9B');
+  for(let x=-108;x<=114;x+=9){ const r=zRange(L0,x); if(!r) continue; const len=r[1]-r[0]-6; if(len<6) continue; const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.2,len),ridge); b.position.set(x,31,(r[0]+r[1])/2); b.castShadow=true; shell.add(b); }
+  const glassPyr=new THREE.Mesh(new THREE.ConeGeometry(17,26,4), new THREE.MeshStandardMaterial({color:'#E2C27E',metalness:.7,roughness:.25,transparent:true,opacity:.85}));
+  glassPyr.rotation.y=Math.PI/4; glassPyr.position.set(10,13,66); shell.add(glassPyr);
+  const glassPyr2=glassPyr.clone(); glassPyr2.scale.setScalar(.7); glassPyr2.position.set(70,9,58); shell.add(glassPyr2);
+}
+
+// ---------------------------------------------------------------- INTERIOR
+const interior = new THREE.Group(); scene.add(interior);
+const floorGroups = {}; FLOORS.forEach(f=>{ const g=new THREE.Group(); g.userData.floor=f.id; floorGroups[f.id]=g; interior.add(g); });
+const pickables = []; // meshes for clicking / tap-to-locate
+const slabMat = id => mat(id==='3'?'#F4EADA':'#F1E6D2');
+const wallMat = () => mat('#FBF6EC');
+const caseMat = mat('#D8C29A');
+
+// floor slabs
+{
+  const sG=slab(L0,.8,slabMat('G'),-.8); sG.userData={floor:'G',kind:'slab'}; floorGroups.G.add(sG); pickables.push(sG);
+  for(const id of ['1','2']){ const s=slab(L12,.8,slabMat(id),-.8); s.userData={floor:id,kind:'slab'}; floorGroups[id].add(s); pickables.push(s);
+    floorGroups[id].add(walls(L12,3,wallMat(),6)); }
+  const s3=slab(L3,.8,slabMat('3'),-.8,[L3_HOLE]); s3.userData={floor:'3',kind:'slab'}; floorGroups['3'].add(s3); pickables.push(s3);
+  floorGroups.G.add(walls(L0,4,wallMat(),10));
+}
+function zone(fid, poly, color, wallH, place, opts={}){
+  const g=floorGroups[fid]; const z=slab(poly,.25,mat(color,{roughness:.7}),0.02); z.userData={floor:fid,kind:'zone',place}; g.add(z); pickables.push(z);
+  if(wallH) g.add(walls(poly,wallH,wallMat(),opts.door??5));
+  return z;
+}
+// ground floor zones
+zone('G',[[-4,-30],[46,-10],[56,44],[0,48],[-4,40]],'#EAD7B3',0,'hall');
+zone('G',[[62,-4],[104,8],[78,54],[60,46]],'#E5E0CE',2.5,'glassHall');
+zone('G',[[-108,8],[-36,8],[-36,62],[-108,72]],'#E0CDB0',3.5,'tmp');
+zone('G',[[-30,46],[-4,46],[-4,58],[-30,62]],'#EBD9BA',2.5,'shops');
+zone('G',[[18,48],[54,46],[56,58],[18,58]],'#EBD9BA',2.5,'food');
+zone('G',[[-108,-76],[-74,-76],[-74,-44],[-108,-44]],'#DDD5C8',3.5,null,{door:0.1});
+// level 1 & 2
+zone('1',[[-20,-74],[2,-60],[2,-48],[-20,-48]],'#E3CFAE',2.6,'sak');
+zone('1',[[6,-57],[28,-45],[6,-45]],'#D8C6E0',2.6,'mr');
+zone('2',[[-22,-74],[28,-45],[-22,-45]],'#CFE0C4',2.6,'cm');
+// level 3 — galleries
+const galleryMeshes = {};
+GAL.forEach(g=>{ const m=zone('3',g.poly,ERAS[g.row].c,3.2,'g'+g.n,{door:5}); m.material.color.lerp(new THREE.Color('#FFFFFF'),.18); galleryMeshes[g.n]=m; m.userData.baseColor=m.material.color.clone(); });
+zone('3',TUT_A,'#C9A04E',3.5,'tut'); zone('3',TUT_B,'#D4AE5E',3.5,'tut');
+zone('3',[[-112,-40],[-84,-40],[-84,0],[-112,0]],'#EFE4CF',0,'view');
+// display cases (instanced) in galleries and Tut halls
+{
+  const spots=[]; const R=rand(11);
+  const fill=(poly,n)=>{ let k=0, tries=0; const xs=poly.map(p=>p[0]), zs=poly.map(p=>p[1]); while(k<n && tries<400){ tries++; const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)), z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs)); if(pip(x,z,poly) && spots.every(([a,b])=>Math.hypot(a-x,b-z)>3.4)){ spots.push([x,z]); k++; } } };
+  GAL.forEach(g=>fill(g.poly,9)); fill(TUT_A,16); fill(TUT_B,14);
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1.6,1.3,1.6),caseMat,spots.length); const m4=new THREE.Matrix4();
+  spots.forEach(([x,z],i)=>{ m4.makeTranslation(x,.9,z); im.setMatrixAt(i,m4); }); im.castShadow=true; floorGroups['3'].add(im);
+  const glassM=new THREE.MeshStandardMaterial({color:'#FFF6DE',transparent:true,opacity:.35,roughness:.1});
+  const ig=new THREE.InstancedMesh(new THREE.BoxGeometry(1.6,1,1.6),glassM,spots.length);
+  spots.forEach(([x,z],i)=>{ m4.makeTranslation(x,2.05,z); ig.setMatrixAt(i,m4); }); floorGroups['3'].add(ig);
+}
+// golden mask highlight in Tut gallery
+{ const gm=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.8,3,4), mat('#E2B866',{metalness:.85,roughness:.25,emissive:'#6b4a12',emissiveIntensity:.25})); gm.position.set(-66,2.5,-68); gm.rotation.y=Math.PI/4; floorGroups['3'].add(gm); }
+// Pyramids View window
+{ const win=new THREE.Mesh(new THREE.PlaneGeometry(38,14), new THREE.MeshStandardMaterial({color:'#BFD7E6',transparent:true,opacity:.45,side:THREE.DoubleSide,roughness:.05,metalness:.2}));
+  win.rotation.y=Math.PI/2; win.position.set(-112.5,7,-20); floorGroups['3'].add(win);
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(.6,.6,38),mat('#C8963E',{metalness:.5})); fr.position.set(-112.5,14,-20); floorGroups['3'].add(fr); }
+// statues on ground floor
+const stoneM = mat('#C9A06A',{roughness:.75}), graniteM = mat('#A6694F',{roughness:.6});
+{ const r=statue(13,graniteM); r.position.set(22,0,4); floorGroups.G.add(r);
+  const s=statue(8,stoneM); s.position.set(88,0,26); floorGroups.G.add(s);
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(1,1.2,10,10),graniteM); col.position.set(38,5,-10); col.castShadow=true; floorGroups.G.add(col);
+  const p1=statue(9,graniteM); p1.position.set(9,0,-25); const p2=statue(8.4,graniteM); p2.position.set(15,0,-25); floorGroups.G.add(p1,p2); }
+
+// ---------------------------------------------------------------- GRAND STAIRCASE
+const stairGroup = new THREE.Group(); interior.add(stairGroup);
+const stairObjs = []; // objects that sit on the stairs: {obj, baseY}
+{
+  const steps=32, x0=-5, run=64/steps; const stepM=mat('#E3D0AC'), edgeM=mat('#CDB78F');
+  for(let i=0;i<steps;i++){
+    const xA=x0-i*run, xB=xA-run, yTop=(i+1)*24/steps, k=(i+.5)/steps;
+    const zmin=-32+(-38+32)*k, zmax=-6+(-2+6)*k;
+    const b=new THREE.Mesh(new THREE.BoxGeometry(run,yTop,zmax-zmin), i%4===3?edgeM:stepM);
+    b.position.set((xA+xB)/2, yTop/2, (zmin+zmax)/2); b.castShadow=b.receiveShadow=true; b.userData={floor:'S',kind:'stairs',place:'stairs'}; stairGroup.add(b); pickables.push(b);
+  }
+  // inclined lift track
+  const track=new THREE.Mesh(new THREE.BoxGeometry(68,.6,1.4), mat('#C8963E',{metalness:.6,roughness:.35}));
+  track.position.set(-36,12.6,-36.5); track.rotation.z = Math.atan2(24,66); stairGroup.add(track);
+  // statues on the stairs (they stay upright, so they are moved, not scaled)
+  for(let i=0;i<10;i++){ const x=-30-(i%5)*4.2, z=i<5?-29:-9; const st=statue(4.2,stoneM); st.position.set(x,stairY(x),z); scene.add(st); stairObjs.push({obj:st, baseY:stairY(x)}); }
+  for(let i=0;i<6;i++){ const x=-12-i*9.5, z=i%2?-8:-30; if(x<-29&&x>-48) continue; const st=statue(5.5,graniteM); st.position.set(x,stairY(x),z); scene.add(st); stairObjs.push({obj:st, baseY:stairY(x)}); }
+}
+
+// ---------------------------------------------------------------- labels (pins, facilities, zone tags)
+PLACES.filter(p=>!p.gal && !p.id.startsWith('cave')).forEach(p=>{
+  if(p.site){ addLabel(siteGroup, pinEl(p), p.x, p.h, p.z, 'site','pin'); return; }
+  if(p.floor==='S'){ const holder=new THREE.Object3D(); scene.add(holder); const y=stairY(p.x)+p.h; holder.position.set(p.x,y,p.z); stairObjs.push({obj:holder, baseY:y, label:true}); const o=new CSS2DObject(pinEl(p)); holder.add(o); labelObjs.push({obj:o, floor:'S', kind:'pin'}); return; }
+  addLabel(floorGroups[p.floor], pinEl(p), p.x, p.h, p.z, p.floor, 'pin');
+});
+GAL.forEach(g=>{ const el=document.createElement('div'); el.className='zone-tag'; el.textContent=String(g.n).padStart(2,'0'); addLabel(floorGroups['3'], el, g.cx, 4.2, g.cz, '3', 'tag'); });
+CAVES.forEach(c=>{ const el=document.createElement('div'); el.className='zone-tag'; el.style.color='#3A2E22'; el.style.textShadow='none'; el.textContent='Cave '+c.n; addLabel(floorGroups['3'], el, N['cave'+c.n][0], 3, N['cave'+c.n][1], '3', 'tag'); });
+FAC.forEach(f=>{ const el=document.createElement('div'); el.className='fac'; el.dataset.type=f.type; el.innerHTML=svg(f.type); el.title=FAC_NAME[f.type];
+  el.addEventListener('click',e=>{e.stopPropagation(); routeTo(f.node, FAC_NAME[f.type]);});
+  const n=N[f.node]; addLabel(floorGroups[f.floor], el, n[0]+2.5, 4, n[1]-2.5, f.floor, 'fac'); });
+[['Grand Hall',24,30],['Glass Hall',80,36],['Main Entrance',10,64]].forEach(([s,x,z])=>{ const el=document.createElement('div'); el.className='zone-tag'; el.style.color='#8A6A2E'; el.style.textShadow='none'; el.textContent=s; addLabel(floorGroups.G, el, x, 1, z, 'G','tag'); });
+{ const el=document.createElement('div'); el.className='pin site'; el.innerHTML='<div class="pin-badge">▲</div><div class="pin-name">Giza Pyramids · 2 km</div>'; const o=new CSS2DObject(el); o.position.set(-2050,170,0); scene.add(o); labelObjs.push({obj:o,floor:'site',kind:'pin'}); }
+{ const el=document.createElement('div'); el.className='pin site'; el.innerHTML='<div class="pin-badge">GEM</div><div class="pin-name">Main Building — tap to enter</div>'; el.onclick=e=>{e.stopPropagation(); setView('G');}; const o=new CSS2DObject(el); o.position.set(0,40,0); siteGroup.add(o); labelObjs.push({obj:o,floor:'site',kind:'pin'}); }
+[['Ticketing & Entrance',-150,172],['Palm Garden',100,165],['Sculpture Garden',-150,120],['Terraced Gardens',90,-80],['Pyramids Steps',-155,-100],['Conservation Centre',-30,-206]].forEach(([s,x,z])=>{ const el=document.createElement('div'); el.className='zone-tag'; el.style.color='#5B4A33'; el.style.textShadow='0 0 6px #fff'; el.textContent=s; addLabel(siteGroup, el, x, 6, z, 'site', 'tag'); });
+
+// ---------------------------------------------------------------- explode / floor visibility
+const tweens=[]; const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function tween(dur,fn,done){ tweens.push({t0:performance.now(),dur,fn,done}); }
+function applyExplode(){
+  FLOORS.forEach(f=>floorGroups[f.id].position.y = wy(f.y));
+  stairGroup.scale.y = S();
+  stairObjs.forEach(s=>s.obj.position.y = wy(s.baseY) - (s.label?0:0));
+  if(route.mesh) route.group.scale.y = S()/route.builtS;
+  trailLine && (trailLine.scale.y = S()/trailBuiltS);
+}
+function setExplode(v){ const a=explode; if(Math.abs(a-v)<1e-3) return; tween(800,k=>{explode=a+(v-a)*k; applyExplode();},()=>{ if(route.path) drawRoute(); drawTrail(); }); }
+function setGroupOpacity(g,o){
+  g.traverse(m=>{ if(!m.isMesh) return; const ms=Array.isArray(m.material)?m.material:[m.material];
+    ms.forEach(mt=>{ if(mt.userData.base===undefined) mt.userData.base=mt.opacity; const target=mt.userData.base*o; mt.opacity=target; mt.transparent = target<.999 || mt.userData.base<.999; mt.depthWrite = target>.6; }); });
+}
+let VIEW='site';
+function setView(v, fly=true){
+  VIEW=v; const site=v==='site'; const sel=FIDX[v];
+  shell.visible=site; siteGroup.visible=true; interior.visible=!site;
+  stairObjs.forEach(s=>s.obj.visible=!site && (v==='all' || sel===0 || sel===3));
+  FLOORS.forEach((f,i)=>{ const g=floorGroups[f.id];
+    if(site){ g.visible=false; return; }
+    if(v==='all'){ g.visible=true; setGroupOpacity(g,1); return; }
+    g.visible = i<=sel; setGroupOpacity(g, i===sel?1:.22);
+  });
+  stairGroup.visible = !site && (v==='all' || sel===0 || sel===3);
+  setGroupOpacity(stairGroup, v==='all'||sel===3||sel===0 ? 1 : .3);
+  labelObjs.forEach(l=>{ l.obj.visible = site ? l.floor==='site' : (l.floor!=='site' && (v==='all' ? l.kind!=='tag' || l.floor==='3' : (l.floor===v || (l.floor==='S' && (sel===0||sel===3))))); });
+  setExplode(v==='all'?1:0);
+  route.group.visible = !site; dot.visible = !site && !!Loc.pos;
+  document.getElementById('legend').classList.toggle('show', v==='3'||v==='all');
+  renderFloors(); applyFacFilter();
+  if(fly) flyToView(v);
+  if(currentSheet==='explore') renderExplore();
+}
+const VIEWS = {
+  site:{t:[10,0,-10], p:[300,330,430]},
+  all:{t:[-10,40,-10], p:[200,210,300]},
+  G:{t:[0,0,0], p:[60,200,210]},
+  '1':{t:[2,8,-58], p:[70,110,40]},
+  '2':{t:[2,16,-58], p:[70,118,40]},
+  '3':{t:[-60,24,-8], p:[30,185,150]},
+};
+function flyTo(target, pos, dur=1100){
+  const t0=controls.target.clone(), p0=camera.position.clone(); const t1=new THREE.Vector3(...target), p1=new THREE.Vector3(...pos);
+  tween(dur,k=>{ controls.target.lerpVectors(t0,t1,k); camera.position.lerpVectors(p0,p1,k); });
+}
+function flyToView(v){ const c=VIEWS[v]; flyTo(c.t,c.p); }
+function flyToPoint(x,y,z,dist=90){ const dir=camera.position.clone().sub(controls.target).normalize(); const t=new THREE.Vector3(x,y,z); const p=t.clone().add(dir.multiplyScalar(dist)); if(p.y<t.y+40) p.y=t.y+40; flyTo(t.toArray(),p.toArray(),900); }
+
+// ---------------------------------------------------------------- ROUTE rendering
+const route = {group:new THREE.Group(), mesh:null, glow:null, path:null, pts:null, len:0, builtS:1, mode:'recommended', dest:null, stops:null, steps:[]};
+scene.add(route.group);
+const routeMat = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false,
+  uniforms:{uTime:{value:0}, uLen:{value:1}, uProg:{value:0}, uA:{value:new THREE.Color('#C8963E')}, uB:{value:new THREE.Color('#FFE7A8')}},
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`uniform float uTime,uLen,uProg; uniform vec3 uA,uB; varying vec2 vUv;
+    void main(){ float d=vUv.x*uLen; float s=fract((d-uTime*9.0)/7.0); float a=smoothstep(0.0,.2,s)*(1.0-smoothstep(.45,.7,s));
+      vec3 c=mix(uA,uB,a); float done=step(vUv.x,uProg); c=mix(c,vec3(.72,.68,.62),done*.75); gl_FragColor=vec4(c,.97-done*.4); }`,
+});
+const glowMat = new THREE.MeshBasicMaterial({color:'#F2C96B', transparent:true, opacity:.22, depthWrite:false});
+function pathPoints(path){ return path.map(id=>{ const n=N[id]; return new THREE.Vector3(n[0], nodeY(id), n[1]); }); }
+function drawRoute(){
+  route.group.clear(); route.mesh=null; if(!route.path) return;
+  const pts = route.pts.map(p=>new THREE.Vector3(p.x, wy(p.y)+1.1, p.z));
+  const cp=new THREE.CurvePath(); for(let i=1;i<pts.length;i++) if(pts[i].distanceTo(pts[i-1])>.01) cp.add(new THREE.LineCurve3(pts[i-1],pts[i]));
+  const segs=Math.max(64, Math.round(route.len/1.5));
+  route.mesh=new THREE.Mesh(new THREE.TubeGeometry(cp,segs,.9,8,false),routeMat);
+  route.glow=new THREE.Mesh(new THREE.TubeGeometry(cp,segs,2.4,8,false),glowMat);
+  route.mesh.renderOrder=5; route.glow.renderOrder=4;
+  routeMat.uniforms.uLen.value=cp.getLength();
+  // destination marker
+  const end=pts[pts.length-1]; const flag=new THREE.Mesh(new THREE.ConeGeometry(2.2,4.5,4), mat('#C8963E',{emissive:'#7a5512',emissiveIntensity:.4,metalness:.5}));
+  flag.rotation.x=Math.PI; flag.position.copy(end).add(new THREE.Vector3(0,5,0)); flag.userData.bob=true;
+  route.group.add(route.glow, route.mesh, flag); route.builtS=S(); route.group.scale.y=1;
+}
+function setRoute(path, opts={}){
+  route.path=path; route.pts=pathPoints(path); route.len=pathLen(path); route.dest=opts.dest||path[path.length-1]; route.stops=opts.stops||null; route.steps=buildSteps(path, route.stops);
+  routeMat.uniforms.uProg.value=0; drawRoute();
+}
+function clearRoute(){ route.path=null; route.pts=null; route.group.clear(); route.mesh=null; Sim.stop(); }
+
+// ---------------------------------------------------------------- turn-by-turn
+function buildSteps(path, stops){
+  const steps=[]; const floorName=id=>({G:'Ground',1:'Level 1',2:'Level 2',3:'Level 3'})[nodeFloor(id)];
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1], b=path[i], ty=edgeType(a,b);
+    if(ty==='stairs' && edgeType(path[i-2]||a,a)!=='stairs'){ steps.push({i, icon:'stairs', text:'Climb the Grand Staircase — pass the ten statues of Senusret I'}); continue; }
+    if(ty==='lift' && edgeType(path[i-2]||a,a)!=='lift'){ let j=i; while(j+1<path.length && edgeType(path[j],path[j+1])==='lift') j++; steps.push({i, icon:'lift', text:`Take the lift to ${floorName(path[j])}`}); continue; }
+    if(ty==='incline'){ steps.push({i, icon:'lift', text:'Ride the inclined lift beside the Grand Staircase to Level 3'}); continue; }
+    if(ty!=='walk') continue;
+    const stop = stops && stops.find(s=>s.node===b);
+    if(stop){ steps.push({i, icon:'star', text:`Stop: ${stop.name} · ${stop.min} min`}); continue; }
+    if(i===path.length-1){ steps.push({i, icon:'flag', text:`${t('arrive')} ${N[b][3]||'destination'}`}); continue; }
+    const name=N[b][3]; if(name && !/Lift|Inclined|Grand Staircase \(bottom\)/.test(name)) steps.push({i, icon:'walk', text:`Head to ${name}`});
+  }
+  return steps;
+}
+
+// ---------------------------------------------------------------- LOCATION (live-ready)
+/* Any indoor-positioning source (BLE beacons, UWB, Wi-Fi RTT, visual positioning…) can drive the
+   blue dot by calling:   GEM.location.set({x, z, y?, floor, heading?, accuracy?, source})
+   in museum metres (x east, z south), or GEM.location.setLatLng(lat, lng, floor).                 */
+const GEO = {lat0:29.9946, lng0:31.1194, rot:0}; // approximate origin (Grand Hall) — calibrate on site
+const Loc = {
+  pos:null, source:'off', subs:[],
+  set(p){ if(p.y===undefined) p.y = p.floor==='S'?0:FY[p.floor]; this.pos=p; this.source=p.source||this.source; this.subs.forEach(f=>f(p)); },
+  on(f){ this.subs.push(f); },
+  latLngToLocal(lat,lng){ const x=(lng-GEO.lng0)*Math.cos(GEO.lat0*Math.PI/180)*111320, z=-(lat-GEO.lat0)*110540; const c=Math.cos(GEO.rot), s=Math.sin(GEO.rot); return {x:x*c-z*s, z:x*s+z*c}; },
+  setLatLng(lat,lng,floor='G',accuracy){ const p=this.latLngToLocal(lat,lng); this.set({...p, floor, accuracy, source:'gps'}); },
+};
+window.GEM = { location:Loc, places:PLACES, nodes:N, routeTo:(id)=>routeTo(id) };
+
+// blue dot
+const dot = new THREE.Group(); dot.visible=false; scene.add(dot);
+{ const core=new THREE.Mesh(new THREE.SphereGeometry(1.7,20,16), new THREE.MeshStandardMaterial({color:'#2F7FE0',emissive:'#1b4f99',emissiveIntensity:.5}));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.9,.45,10,32), new THREE.MeshStandardMaterial({color:'#ffffff'})); ring.rotation.x=Math.PI/2;
+  const pulse=new THREE.Mesh(new THREE.RingGeometry(2,2.8,40), new THREE.MeshBasicMaterial({color:'#2F7FE0',transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false})); pulse.rotation.x=-Math.PI/2; pulse.name='pulse';
+  const acc=new THREE.Mesh(new THREE.CircleGeometry(1,40), new THREE.MeshBasicMaterial({color:'#2F7FE0',transparent:true,opacity:.12,depthWrite:false})); acc.rotation.x=-Math.PI/2; acc.name='acc'; acc.position.y=-.9;
+  const head=new THREE.Mesh(new THREE.ConeGeometry(1.3,3.6,3), new THREE.MeshBasicMaterial({color:'#2F7FE0',transparent:true,opacity:.85})); head.rotation.x=Math.PI/2; head.position.z=-3.6; const hg=new THREE.Group(); hg.add(head); hg.name='heading';
+  dot.add(acc,pulse,ring,core,hg); dot.renderOrder=10; }
+
+// trail
+let trailLine=null, trailBuiltS=1;
+function drawTrail(){ if(trailLine){ scene.remove(trailLine); trailLine.geometry.dispose(); trailLine=null; }
+  if(store.trail.length<2 || VIEW==='site') return;
+  const pts=store.trail.map(([x,y,z])=>new THREE.Vector3(x,wy(y)+.6,z));
+  trailLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({color:'#8A6A2E',dashSize:2,gapSize:1.5,transparent:true,opacity:.8}));
+  trailLine.computeLineDistances(); trailBuiltS=S(); scene.add(trailLine); }
+
+// geofences → zone detection
+const FENCES = [
+  ...GAL.map(g=>({id:'g'+g.n, floor:'3', poly:g.poly, name:`Gallery ${String(g.n).padStart(2,'0')}`, sub:`${THEMES[g.col].name} · ${ERAS[g.row].name}`, stamp:'g'+g.n})),
+  {id:'tut', floor:'3', poly:TUT_A, name:'Tutankhamun Galleries', sub:'The golden king', stamp:'tut'},
+  {id:'tut', floor:'3', poly:TUT_B, name:'Tutankhamun Galleries', sub:'The golden king', stamp:'tut'},
+  {id:'hall', floor:'G', poly:[[-4,-30],[46,-10],[56,44],[0,48],[-4,40]], name:'Grand Hall', sub:'Ramesses II welcomes you', stamp:'hall'},
+  {id:'glassHall', floor:'G', poly:[[62,-4],[104,8],[78,54],[60,46]], name:'Glass Hall', sub:'Ramesses II of Tanis'},
+  {id:'tmp', floor:'G', poly:[[-108,8],[-36,8],[-36,62],[-108,72]], name:'Temporary exhibitions'},
+  {id:'cm', floor:'2', poly:[[-22,-74],[28,-45],[-22,-45]], name:"Children's Museum", stamp:'cm'},
+  {id:'view', floor:'3', poly:[[-112,-40],[-90,-40],[-90,0],[-112,0]], name:'Pyramids View', sub:'Look west — Giza is 2 km away', stamp:'view'},
+  ...CAVES.map(c=>({id:'cave'+c.n, floor:'3', r:7, x:N['cave'+c.n][0], z:N['cave'+c.n][1], name:c.name, stamp:'cave'+c.n})),
+];
+function fenceAt(p){
+  if(p.floor==='S' || (p.x<-4 && p.x>-70 && p.z>-40 && p.z<0 && p.y>1 && p.y<23)) return {id:'stairs', name:'Grand Staircase', sub:'64 m · rising 24 m', stamp:'stairs'};
+  for(const f of FENCES){ if(f.floor!==p.floor) continue; if(f.poly ? pip(p.x,p.z,f.poly) : Math.hypot(p.x-f.x,p.z-f.z)<f.r) return f; }
+  return null;
+}
+let curFence=null, lastTrail=null;
+Loc.on(p=>{
+  dot.visible = VIEW!=='site';
+  if(lastTrail){ const d=Math.hypot(p.x-lastTrail[0],p.z-lastTrail[2],(p.y||0)-lastTrail[1]); if(d>1.2){ store.dist+=d; store.trail.push([+p.x.toFixed(1),+(p.y||0).toFixed(1),+p.z.toFixed(1)]); lastTrail=store.trail[store.trail.length-1]; } }
+  else { store.trail.push([p.x,p.y||0,p.z]); lastTrail=store.trail[store.trail.length-1]; if(!store.start) store.start=Date.now(); }
+  const f=fenceAt(p);
+  if((f&&f.id)!==(curFence&&curFence.id)){ curFence=f; if(f){ toast(`${f.name}${f.sub?' — '+f.sub:''}`); store.visits.push({id:f.id,name:f.name,t:Date.now()}); if(f.stamp && !store.stamps[f.stamp]){ store.stamps[f.stamp]=Date.now(); setTimeout(()=>toast(`Passport stamp collected: ${f.name} ✦`),1800); } save(); } }
+  // follow floor automatically while navigating
+  const fl = p.floor==='S' ? null : p.floor;
+  if(follow && fl && VIEW!=='all' && VIEW!==fl) setView(fl,false);
+  renderLiveStatus();
+});
+
+// simulation provider (walks the active route)
+const Sim = {
+  on:false, d:0, speed:6,
+  start(){ if(!route.path){ toast('Pick a destination first'); return; } this.on=true; this.d=0; follow=true; document.getElementById('locate').classList.add('on'); Loc.source='simulated'; renderSheet(); },
+  stop(){ this.on=false; renderLiveStatus(); },
+  step(dt){
+    if(!this.on||!route.pts) return; this.d += 1.35*this.speed*dt;
+    const pts=route.pts; let acc=0;
+    for(let i=1;i<pts.length;i++){ const L=pts[i].distanceTo(pts[i-1]); if(acc+L>=this.d){ const k=(this.d-acc)/L; const x=pts[i-1].x+(pts[i].x-pts[i-1].x)*k, y=pts[i-1].y+(pts[i].y-pts[i-1].y)*k, z=pts[i-1].z+(pts[i].z-pts[i-1].z)*k;
+        const ty=edgeType(route.path[i-1],route.path[i]);
+        const fl = ty==='walk' ? nodeFloor(route.path[i]) : ty==='lift' ? ['G','1','2','3'][Math.round(y/8)] : (y<.3?'G':y>23.7?'3':'S');
+        const heading=Math.atan2(pts[i].x-pts[i-1].x, pts[i].z-pts[i-1].z);
+        Loc.set({x,y,z,floor:fl, heading, accuracy:3, source:'simulated'});
+        routeMat.uniforms.uProg.value=this.d/route.len; updateNavStep(i); return; }
+      acc+=L; }
+    this.on=false; routeMat.uniforms.uProg.value=1; arrived();
+  },
+};
+let follow=false, placing=false;
+
+// ---------------------------------------------------------------- UI: floors
+function renderFloors(){
+  const el=document.getElementById('floors');
+  const items=[['site',t('site')],['G','G'],['1','1'],['2','2'],['3','3 · '+t('galleries')],['all',t('all')]];
+  el.innerHTML=items.map(([v,l])=>`<button class="chip ${VIEW===v?'on':''}" role="tab" aria-selected="${VIEW===v}" data-v="${v}">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+  document.getElementById('explodeBtn').classList.toggle('on',VIEW==='all');
+}
+document.getElementById('legend').innerHTML = `<b style="font-size:11px">Main Galleries</b>`+ERAS.map(e=>`<div><i style="background:${e.c}"></i>${e.years}</div>`).join('')+`<div style="margin-top:4px;color:#8A7A64">Rows = era · Columns = Society · Kingship · Beliefs</div>`;
+
+// ---------------------------------------------------------------- UI: sheet
+const sheet=document.getElementById('sheet'), body=document.getElementById('sheetBody');
+let currentSheet='explore', sheetArg=null;
+document.getElementById('handle').onclick=()=>sheet.classList.toggle('collapsed');
+function renderSheet(){ ({explore:renderExplore, place:()=>renderPlace(sheetArg), route:renderRoute, search:()=>renderSearch(sheetArg), arrived:renderArrived})[currentSheet](); }
+function liveHTML(){ const on=!!Loc.pos; return `<div class="live ${on?'on':''}" id="liveStatus"><span class="dot"></span>${t('live')}: ${on?(Sim.on?'simulated walk':Loc.source==='gps'?'GPS':Loc.source==='tap'?'set by tap':'on'):t('off')}</div>`; }
+function renderLiveStatus(){ const el=document.getElementById('liveStatus'); if(el) el.outerHTML=liveHTML(); }
+function renderExplore(){
+  currentSheet='explore'; sheet.classList.remove('collapsed');
+  const quick=[['tut','Tutankhamun'],['stairs','Grand Staircase'],['ram','Ramesses II'],['view','Pyramids View'],['cm',"Children's"],['boats','Khufu Boats']];
+  const showRiver = VIEW==='3'||VIEW==='all';
+  body.innerHTML = `
+    <div class="row between"><div><div class="h1">${t('whereTo')}</div><div class="sub">${VIEW==='site'?'The GEM complex · Giza':FLOORS.find(f=>f.id===VIEW)?.long||'All floors · exploded view'}</div></div>${liveHTML()}</div>
+    <div class="chips" style="margin:12px 0">${quick.map(([id,l])=>`<button class="chip" data-go="${id}">${svg(placeBy(id).star?'star':'pin')}${l}</button>`).join('')}</div>
+    <div class="qa-row">${['wc','cafe','prayer','lift','shop','exit'].map(k=>`<button class="qa" data-fac="${k}">${svg(k)}${FAC_NAME[k].replace(' room','')}</button>`).join('')}</div>
+    ${showRiver?`<div class="section-title" style="margin-top:14px">${t('timeRiver')}</div><div class="sub">Slide through 700,000 years — the galleries of each era light up.</div>
+      <div class="river">${['All',...ERAS.map(e=>e.years.replace('c. ',''))].map((l,i)=>`<button class="${i?'':'all'} ${riverEra===i-1?'on':''}" data-era="${i-1}" style="${i?`background:${ERAS[i-1].c}`:''}">${l}</button>`).join('')}</div>`:''}
+    <div class="section-title" style="margin-top:14px">Live location</div>
+    <div class="grid2"><button class="btn ghost sm" id="bPlace">${svg('target')}${t('setLoc')}</button><button class="btn ghost sm" id="bGps">${svg('gps')}${t('gps')}</button></div>
+    <div class="sub" style="margin-top:8px">On site, an indoor positioning system (beacons / Wi-Fi) feeds this blue dot. For now, tap to set it or simulate a walk along a route.</div>`;
+  body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openPlace(placeBy(b.dataset.go)));
+  body.querySelectorAll('[data-fac]').forEach(b=>b.onclick=()=>routeToNearest(b.dataset.fac));
+  body.querySelectorAll('[data-era]').forEach(b=>b.onclick=()=>setRiver(+b.dataset.era));
+  document.getElementById('bPlace').onclick=startPlacing;
+  document.getElementById('bGps').onclick=useGps;
+}
+function renderPlace(p){
+  currentSheet='place'; sheetArg=p; sheet.classList.remove('collapsed');
+  const color = p.gal ? ERAS[p.gal.row].c : p.star ? '#C8963E' : '#3A2E22';
+  const fl = p.floor==='S'?'Grand Staircase':p.site?'Outdoors':FLOORS.find(f=>f.id===p.floor).long;
+  body.innerHTML = `
+    <div class="row" style="gap:12px;margin-bottom:8px"><div class="thumb" style="background:${color}">${p.n??svg(p.gal?'book':'pin')}</div>
+      <div style="flex:1"><div class="h1" style="font-size:18px">${nm(p)}</div><div class="sub">${p.type} · ${fl}</div></div>
+      <button class="cbtn" style="box-shadow:none" id="pClose" aria-label="Close">${svg('close')}</button></div>
+    <p style="margin:6px 0 10px;color:#4A3D2E">${p.d}</p>
+    <div class="row wrap" style="gap:6px;margin-bottom:12px"><span class="tag">${svg('clock')}${p.min} min visit</span>${p.gal?`<span class="tag" style="background:${ERAS[p.gal.row].c};color:#fff">${ERAS[p.gal.row].years}</span>`:''}${store.stamps[p.id]||store.stamps[p.node]?'<span class="tag">✦ Stamped</span>':''}</div>
+    <button class="btn block" id="pGo">${svg('route')}${t('nav')}</button>`;
+  document.getElementById('pClose').onclick=()=>{ renderExplore(); };
+  document.getElementById('pGo').onclick=()=>routeTo(p.node, nm(p));
+  const y = p.floor==='S'?stairY(p.x):FY[p.floor]??0;
+  if(!p.site && VIEW==='site') setView(p.floor==='S'?'G':p.floor,false);
+  else if(!p.site && VIEW!=='all' && p.floor!=='S' && VIEW!==p.floor) setView(p.floor,false);
+  flyToPoint(p.x, wy(y), p.z, p.site?160:95);
+}
+function routeOrigin(){ if(Loc.pos){ return nearestNode(Loc.pos); } return 'ent'; }
+function nearestNode(p){ let best=null,bd=Infinity; for(const k in N){ const n=N[k]; const f=nodeFloor(k); if(p.floor!=='S' && f!==p.floor && N[k][2]!=='S') continue; const d=Math.hypot(n[0]-p.x,n[1]-p.z,(nodeY(k)-(p.y||0))*2); if(d<bd){bd=d;best=k;} } return best; }
+function routeTo(node, label){
+  const from=routeOrigin(); let path=dijkstra(from,node,route.mode) || dijkstra(from,node,'shortest');
+  if(!path){ toast('No route found'); return; }
+  setRoute(path,{dest:node}); route.label=label||N[node][3];
+  if(VIEW==='site') setView('all',false); else if(VIEW!=='all'){ const df=nodeFloor(node), of=nodeFloor(from); if(df!==of) setView('all',false); }
+  renderRoute(); frameRoute();
+}
+function routeToNearest(type){
+  const cands=FAC.filter(f=>f.type===type); const from=routeOrigin(); let best=null,bl=Infinity;
+  for(const c of cands){ const p=dijkstra(from,c.node,route.mode==='stepfree'?'stepfree':'shortest'); if(p){ const L=pathLen(p); if(L<bl){bl=L;best=c;} } }
+  if(best) routeTo(best.node, FAC_NAME[type]);
+}
+function frameRoute(){ if(!route.pts) return; const b=new THREE.Box3(); route.pts.forEach(p=>b.expandByPoint(new THREE.Vector3(p.x,wy(p.y),p.z))); const c=b.getCenter(new THREE.Vector3()); const s=b.getSize(new THREE.Vector3()); flyToPoint(c.x,c.y,c.z, Math.max(110, Math.max(s.x,s.z)*1.5)); }
+function renderRoute(){
+  currentSheet='route'; sheet.classList.remove('collapsed');
+  const min=Math.max(1,Math.round(route.len/60 + (route.stops?route.stops.reduce((a,s)=>a+s.min,0):0)));
+  const fromName = Loc.pos ? t('here') : 'Main Entrance';
+  const cur = route.curStep ?? -1;
+  body.innerHTML = `
+    ${Sim.on||cur>=0 ? `<div class="nav-hero" style="margin-bottom:10px"><div class="ico">${svg(route.steps[Math.max(0,cur)]?.icon||'walk')}</div><div><div class="sub" style="color:#CDBB98">Next</div><div class="big">${route.steps[Math.max(0,cur)]?.text||'Follow the golden path'}</div></div></div>`:''}
+    <div class="row between"><div><div class="h1" style="font-size:18px">${route.label||'Route'}</div><div class="sub">${t('from')}: ${fromName}</div></div>
+      <div style="text-align:right"><b style="font-size:18px">${min} min</b><div class="sub">${Math.round(route.len)} m</div></div></div>
+    <div class="seg" style="margin:10px 0">${[['shortest','Shortest'],['recommended','Scenic'],['stepfree','Step-free']].map(([m,l])=>`<button class="${route.mode===m?'on':''}" data-mode="${m}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:8px">${Sim.on?`<button class="btn dark block" id="rStop">${svg('stop')}Pause walk</button>`:`<button class="btn block" id="rStart">${svg('play')}${t('start')}</button>`}<button class="btn ghost" id="rEnd" aria-label="End route">${svg('close')}</button></div>
+    <ol class="steps">${route.steps.map((s,i)=>`<li class="${i===cur?'cur':i<cur?'done':''}"><span class="n">${i+1}</span>${s.text}</li>`).join('')}</ol>`;
+  body.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ route.mode=b.dataset.mode; if(route.stops) planOnMap(route.stops,true); else routeTo(route.dest,route.label); });
+  document.getElementById('rStart')?.addEventListener('click',()=>{ if(!Loc.pos||route.curStep===undefined) route.curStep=-1; Sim.start(); renderRoute(); });
+  document.getElementById('rStop')?.addEventListener('click',()=>{ Sim.stop(); renderRoute(); });
+  document.getElementById('rEnd').onclick=()=>{ clearRoute(); route.curStep=undefined; follow=false; document.getElementById('locate').classList.remove('on'); renderExplore(); };
+}
+function updateNavStep(i){ let k=-1; route.steps.forEach((s,j)=>{ if(s.i<=i+0) k=j; }); if(k!==route.curStep){ route.curStep=k; if(currentSheet==='route') renderRoute(); } }
+function arrived(){ follow=false; document.getElementById('locate').classList.remove('on'); toast(`You've arrived — ${route.label||'destination'} ✦`); currentSheet='arrived'; renderArrived(); }
+function renderArrived(){ const p=PLACES.find(p=>p.node===route.dest);
+  body.innerHTML=`<div class="nav-hero"><div class="ico">${svg('flag')}</div><div><div class="sub" style="color:#CDBB98">Arrived</div><div class="big">${route.label||'Destination'}</div></div></div>
+  <p class="sub" style="margin:10px 0">${p?p.d:'Enjoy the museum.'}</p>
+  <div class="grid2"><button class="btn sm" id="aPhoto">${svg('camera')}Save a memory</button><button class="btn ghost sm" id="aDone">Done</button></div>`;
+  document.getElementById('aPhoto').onclick=()=>takePhoto(route.label);
+  document.getElementById('aDone').onclick=()=>{ clearRoute(); route.curStep=undefined; renderExplore(); };
+}
+function renderSearch(q){
+  currentSheet='search'; sheetArg=q; sheet.classList.remove('collapsed');
+  const s=q.trim().toLowerCase();
+  const res=[...PLACES.filter(p=>(p.name+' '+(p.ar||'')+' '+p.type+' '+p.d).toLowerCase().includes(s)), ...Object.entries(FAC_NAME).filter(([k,v])=>v.toLowerCase().includes(s)).map(([k,v])=>({fac:k,name:v}))].slice(0,14);
+  body.innerHTML = `<div class="h1" style="font-size:17px;margin-bottom:6px">Results</div>`+(res.length?res.map((p,i)=>`<button class="list-item" data-i="${i}"><div class="thumb" style="background:${p.fac?'#3A2E22':p.gal?ERAS[p.gal.row].c:'#C8963E'}">${p.fac?svg(p.fac):(p.n??svg('pin'))}</div><div><b>${p.fac?p.name:nm(p)}</b><div class="sub">${p.fac?'Facility · nearest':p.type}</div></div></button>`).join(''):'<p class="sub">Nothing found — try “mask”, “Senusret”, “café”…</p>');
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const p=res[+b.dataset.i]; document.getElementById('q').value=''; if(p.fac) routeToNearest(p.fac); else openPlace(p); });
+}
+function openPlace(p){ showTab('map'); renderPlace(p); }
+
+// Time River
+let riverEra=-1;
+function setRiver(e){ riverEra=e; GAL.forEach(g=>{ const m=galleryMeshes[g.n]; const on = e<0 || g.row===e; m.material.color.copy(m.userData.baseColor); if(!on) m.material.color.lerp(new THREE.Color('#EFE6D6'),.8); m.material.emissive=new THREE.Color(on&&e>=0?ERAS[e].c:'#000'); m.material.emissiveIntensity = on&&e>=0 ? .35 : 0; });
+  if(e>=0){ toast(`${ERAS[e].name} · ${ERAS[e].years}`); if(VIEW!=='3'&&VIEW!=='all') setView('3'); }
+  renderExplore(); }
+
+// placing & GPS
+function startPlacing(){ placing=true; document.body.classList.add('placing'); sheet.classList.add('collapsed'); if(VIEW==='site'||VIEW==='all') setView('G'); }
+function useGps(){
+  if(!navigator.geolocation){ toast('GPS not available on this device'); return; }
+  navigator.geolocation.getCurrentPosition(pos=>{ const p=Loc.latLngToLocal(pos.coords.latitude,pos.coords.longitude); const far=Math.hypot(p.x,p.z)>1500;
+    if(far){ toast('You are not at GEM yet — GPS will work on site'); return; } Loc.setLatLng(pos.coords.latitude,pos.coords.longitude,'G',pos.coords.accuracy); flyToPoint(Loc.pos.x,0,Loc.pos.z,120); renderExplore(); },
+    ()=>toast('Location permission denied'), {enableHighAccuracy:true, timeout:8000});
+}
+
+// ---------------------------------------------------------------- picking
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(); let downAt=null;
+renderer.domElement.addEventListener('pointerdown',e=>{ downAt=[e.clientX,e.clientY]; });
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downAt || Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6) return;
+  const r=renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera);
+  const vis=pickables.filter(m=>{ let o=m; while(o){ if(!o.visible) return false; o=o.parent; } const op=Array.isArray(m.material)?1:m.material.opacity; return op>.5; });
+  const hit=ray.intersectObjects(vis,false)[0];
+  if(placing){ placing=false; document.body.classList.remove('placing'); sheet.classList.remove('collapsed');
+    if(!hit){ toast('Tap inside the building'); return; } const fl=hit.object.userData.floor; const p=hit.point;
+    const y = fl==='S' ? stairY(p.x) : FY[fl]; Loc.set({x:p.x, y, z:p.z, floor:fl==='S'?(y>12?'3':'G'):fl, heading:0, accuracy:4, source:'tap'}); if(route.path&&route.dest) routeTo(route.dest,route.label); else renderExplore(); return; }
+  if(hit && hit.object.userData.place){ const id=hit.object.userData.place; const p=placeBy(id) || (id==='hall'&&placeBy('ram')) || (id==='glassHall'&&placeBy('sanh')) || (id==='shops'&&{id:'shops',name:'Shops',floor:'G',node:'shops',x:-17,z:53,type:'Shopping',min:15,d:'Official GEM shop and partner boutiques.'}) || (id==='food'&&{id:'food',name:'Restaurants & cafés',floor:'G',node:'food',x:36,z:53,type:'Dining',min:30,d:'Eleven restaurants and cafés in the commercial area.'});
+    if(p) renderPlace(p); }
+});
+
+// ---------------------------------------------------------------- controls buttons
+document.getElementById('zin').onclick=()=>{ const d=camera.position.clone().sub(controls.target).multiplyScalar(.7); flyTo(controls.target.toArray(), controls.target.clone().add(d).toArray(), 400); };
+document.getElementById('zout').onclick=()=>{ const d=camera.position.clone().sub(controls.target).multiplyScalar(1.4); flyTo(controls.target.toArray(), controls.target.clone().add(d).toArray(), 400); };
+document.getElementById('compass').onclick=()=>{ const d=camera.position.distanceTo(controls.target); const t0=controls.target; const h=camera.position.y-t0.y; const flat=Math.sqrt(Math.max(1,d*d-h*h)); flyTo(t0.toArray(), [t0.x, camera.position.y, t0.z+flat], 600); };
+document.getElementById('explodeBtn').onclick=()=>setView(VIEW==='all'?'G':'all');
+document.getElementById('locate').onclick=()=>{ if(!Loc.pos){ startPlacing(); toast('Set your location first'); return; } follow=!follow; document.getElementById('locate').classList.toggle('on',follow); if(follow) flyToPoint(Loc.pos.x, wy(Loc.pos.y||0), Loc.pos.z, 80); };
+let qT; document.getElementById('q').addEventListener('input',e=>{ clearTimeout(qT); const v=e.target.value; qT=setTimeout(()=>{ if(v.trim()) { showTab('map'); renderSearch(v); } else renderExplore(); },120); });
+function applyFacFilter(){}
+
+// ---------------------------------------------------------------- tabs & screens
+function showTab(tab){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='screen-'+tab));
+  const map=tab==='map'; ['topbar','floors','sheet'].forEach(id=>document.getElementById(id).style.display = map?'':'none');
+  ['ctrls','legend'].forEach(id=>document.getElementById(id).style.visibility = (map||innerWidth>=900)?'':'hidden');
+  if(tab==='home') renderHome(); if(tab==='quest') renderQuest(); if(tab==='memories') renderMemories();
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+// ---- HOME / PLAN
+const plan = {style:'visual', hours:3, interests:['History','Art'], stepFree:false, family:false, start:'10:00', result:null};
+const STYLES = {
+  educational:{label:'Educational',sub:'Stories & context',icon:'book', seq:['ram','pto','sen','sak','g1','g2','g5','g8','g11','tut','g12']},
+  visual:{label:'Visual',sub:'The icons',icon:'eye', seq:['ram','sanh','sen','view','tut','g8','g5','g11','obel']},
+  interactive:{label:'Interactive',sub:'Hands-on & play',icon:'hand', seq:['ram','mr','sen','tut','g7','g3','cm']},
+  relaxed:{label:'Relaxed',sub:'Slow & scenic',icon:'leaf', seq:['ram','sanh','view','tut','g5','boats']},
+};
+function buildPlan(){
+  const st=STYLES[plan.style]; let seq=[...st.seq]; if(plan.family && !seq.includes('cm')) seq.splice(3,0,'cm');
+  const budget=plan.hours*60; let used=0, prev='ent'; const stops=[]; const mode=plan.stepFree?'stepfree':'recommended';
+  for(const id of seq){ const p=placeBy(id); let min=p.min; if(id==='tut') min = plan.hours<=2?25:plan.hours>=4?90:55;
+    const path=dijkstra(prev,p.node,mode); if(!path) continue; const walk=Math.round(pathLen(path)/55);
+    if(used+walk+min>budget) continue; used+=walk+min; stops.push({id, node:p.node, name:nm(p), min, walk}); prev=p.node; }
+  plan.result={stops, used};
+}
+const fmtTime=(start,add)=>{ const [h,m]=start.split(':').map(Number); const tm=h*60+m+add; return `${String(Math.floor(tm/60)%24).padStart(2,'0')}:${String(tm%60).padStart(2,'0')}`; };
+function renderHome(){
+  const el=document.getElementById('screen-home');
+  let tl=''; if(plan.result){ let acc=0; tl=`<div class="section-title">Your journey</div><div class="sub">${plan.result.stops.length} stops · about ${Math.round(plan.result.used/60*10)/10} h including walking</div><div class="timeline">`+plan.result.stops.map(s=>{ acc+=s.walk; const at=fmtTime(plan.start,acc); acc+=s.min; return `<div class="tl"><b>${s.name}</b><span>${at} · ${s.min} min · ${s.walk} min walk</span></div>`; }).join('')+`</div><button class="btn block" id="hMap" style="margin:12px 0 24px">${svg('route')}Show my journey on the map</button>`; }
+  el.innerHTML=`
+  <div class="hero"><div class="sun"></div>
+    <div class="row between"><div class="brand"><svg width="40" height="34" viewBox="0 0 64 54"><path d="M32 2 62 52H2Z" fill="#E2B866"/><path d="M32 2 44 52H62Z" fill="#B98532"/></svg><div><b>GEM</b><small>GRAND EGYPTIAN MUSEUM</small></div></div><span class="tag" style="background:rgba(255,255,255,.1);color:#F3DDAA">Concept</span></div>
+    <h1>More than a museum.<br>A journey that continues.</h1><p>Plan · Navigate · Play · Remember — your personal path through 7,000 years.</p>
+    <svg class="pyr" viewBox="0 0 400 150" preserveAspectRatio="none"><path d="M0 150 120 40 230 150Z" fill="#3A2C1E"/><path d="M120 40 150 150H230Z" fill="#2A2016"/><path d="M170 150 270 62 360 150Z" fill="#4A3826"/><path d="M270 62 292 150H360Z" fill="#33271B"/><path d="M320 150 370 110 420 150Z" fill="#3A2C1E"/><path d="M0 146H400V150H0Z" fill="#C8963E" opacity=".6"/></svg>
+  </div>
+  <div class="pad">
+    <div class="section-title" style="margin-top:4px">Choose your path</div>
+    <div class="styles">${Object.entries(STYLES).map(([k,s])=>`<button class="style ${plan.style===k?'on':''}" data-style="${k}">${svg(s.icon)}<small>${s.sub}</small><b>${s.label} Path</b></button>`).join('')}</div>
+    <div class="field"><span>Visit duration</span><select id="hHours">${[1,2,3,4,5].map(h=>`<option value="${h}" ${plan.hours===h?'selected':''}>${h} hour${h>1?'s':''}</option>`).join('')}</select></div>
+    <div class="field"><span>Start time</span><select id="hStart">${['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'].map(s=>`<option ${plan.start===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><span>Step-free route</span><button class="toggle ${plan.stepFree?'on':''}" id="hStep" aria-pressed="${plan.stepFree}" aria-label="Step-free route"></button></div>
+    <div class="field"><span>Visiting with children</span><button class="toggle ${plan.family?'on':''}" id="hFam" aria-pressed="${plan.family}" aria-label="Visiting with children"></button></div>
+    <button class="btn block" id="hBuild" style="margin-top:16px">${t('build')} →</button>
+    ${tl}
+  </div>`;
+  el.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>{ plan.style=b.dataset.style; plan.result=null; renderHome(); });
+  el.querySelector('#hHours').onchange=e=>{plan.hours=+e.target.value; plan.result=null;};
+  el.querySelector('#hStart').onchange=e=>{plan.start=e.target.value;};
+  el.querySelector('#hStep').onclick=()=>{plan.stepFree=!plan.stepFree; renderHome();};
+  el.querySelector('#hFam').onclick=()=>{plan.family=!plan.family; renderHome();};
+  el.querySelector('#hBuild').onclick=()=>{ buildPlan(); renderHome(); el.scrollTo({top:el.scrollHeight,behavior:'smooth'}); };
+  el.querySelector('#hMap')?.addEventListener('click',()=>planOnMap(plan.result.stops));
+}
+function planOnMap(stops, keepMode){
+  if(!keepMode) route.mode = plan.stepFree?'stepfree':'recommended';
+  let from=routeOrigin(), full=[from];
+  for(const s of stops){ const p=dijkstra(from,s.node,route.mode)||dijkstra(from,s.node,'shortest'); if(!p) continue; full.push(...p.slice(1)); from=s.node; }
+  if(full.length<2) return; showTab('map'); setRoute(full,{stops}); route.label=`${STYLES[plan.style].label} Path · ${stops.length} stops`; route.curStep=undefined; setView('all',false); renderRoute(); frameRoute();
+}
+
+// ---- QUEST
+const STAMPS = [...GAL.map(g=>['g'+g.n,'Gallery '+String(g.n).padStart(2,'0')]).sort((a,b)=>+a[0].slice(1)-+b[0].slice(1)), ['hall','Grand Hall'],['stairs','Grand Staircase'],['tut','Tutankhamun'],['view','Pyramids View']];
+function renderQuest(){
+  const el=document.getElementById('screen-quest'); const got=STAMPS.filter(([k])=>store.stamps[k]).length;
+  const caves=[1,2,3,4].filter(n=>store.stamps['cave'+n]).length; const gals=GAL.filter(g=>store.stamps['g'+g.n]).length;
+  const badges=[['Explorer','First 4 stamps',got>=4,'star'],['Historian','All 12 galleries',gals===12,'book'],['Cave diver','All 4 caves',caves===4,'eye'],['Pharaoh’s path','Stairs + Tutankhamun',!!(store.stamps.stairs&&store.stamps.tut),'stairs'],['Photo pro','3 memories',photos.length>=3,'camera'],['Sun seeker','Pyramids View',!!store.stamps.view,'leaf'],['Family','Children’s Museum',!!store.stamps.cm,'hand'],['Marathon','Walk 2 km',store.dist>=2000,'walk']];
+  el.innerHTML=`<div class="pad" style="padding-top:calc(env(safe-area-inset-top) + 16px)">
+    <div class="h1">Museum Quest</div><div class="sub">Stamps are collected automatically when your live location enters a space.</div>
+    <div class="passport" style="margin-top:14px"><div class="row between"><div><div class="display" style="color:#F3DDAA;font-size:17px">${t('passport')}</div><div style="font-size:12px;color:#CDBB98">${got} / ${STAMPS.length} stamps</div></div>${svg('star')}</div>
+      <div class="bar" style="margin-top:10px"><i style="width:${got/STAMPS.length*100}%"></i></div>
+      <div class="stamps">${STAMPS.map(([k,l])=>`<div class="stamp ${store.stamps[k]?'got':''}" title="${l}">${store.stamps[k]?'✦<br>':''}${l.replace('Gallery ','G')}</div>`).join('')}</div></div>
+    <div class="section-title">Challenges</div>
+    <div class="card"><div class="row" style="gap:12px"><div class="thumb" style="background:#C8963E">${svg('camera')}</div><div style="flex:1"><b>Discover daily life</b><div class="sub">Photograph an object from everyday life in a Society gallery (01, 06, 07, 12).</div></div></div><button class="btn sm block" style="margin-top:10px" id="qPhoto">${svg('camera')}Take photo</button></div>
+    <div class="card" style="margin-top:8px"><div class="row" style="gap:12px"><div class="thumb" style="background:#4F7FA6">${svg('eye')}</div><div style="flex:1"><b>Four caves</b><div class="sub">Find all four cave galleries · ${caves}/4</div></div></div></div>
+    <div class="card" style="margin-top:8px"><div class="row" style="gap:12px"><div class="thumb" style="background:#A5443A">${svg('stairs')}</div><div style="flex:1"><b>Climb with the kings</b><div class="sub">Walk the full Grand Staircase and reach the Pyramids View.</div></div>${store.stamps.view&&store.stamps.stairs?'✦':''}</div></div>
+    <div class="section-title">Achievements</div>
+    <div class="badges">${badges.map(([n,d,ok,ic])=>`<div class="badge ${ok?'got':''}" title="${d}"><div class="hex">${svg(ic)}</div>${n}</div>`).join('')}</div>
+    <button class="btn ghost block" id="qReset" style="margin:22px 0 10px">Reset journey (demo)</button>
+  </div>`;
+  el.querySelector('#qPhoto').onclick=()=>takePhoto('Daily life challenge');
+  el.querySelector('#qReset').onclick=()=>{ if(!confirm('Reset stamps, trail and distance?')) return; store.stamps={}; store.visits=[]; store.dist=0; store.trail=[]; store.start=null; lastTrail=null; save(); drawTrail(); renderQuest(); };
+}
+
+// ---- MEMORIES
+function trailSVG(wid=320,hei=200){
+  const xs=L0.map(p=>p[0]), zs=L0.map(p=>p[1]); const pad=10, minX=Math.min(...xs)-pad, maxX=Math.max(...xs)+pad, minZ=Math.min(...zs)-pad, maxZ=Math.max(...zs)+pad;
+  const sc=Math.min(wid/(maxX-minX), hei/(maxZ-minZ)); const P=(x,z)=>`${((x-minX)*sc).toFixed(1)},${((z-minZ)*sc).toFixed(1)}`;
+  const tr=store.trail.filter(([x,y,z])=>x>minX&&x<maxX&&z>minZ&&z<maxZ);
+  return `<svg viewBox="0 0 ${wid} ${hei}" width="100%"><polygon points="${L0.map(p=>P(...p)).join(' ')}" fill="#2B2219" stroke="#5A4630"/>${GAL.map(g=>`<polygon points="${g.poly.map(p=>P(...p)).join(' ')}" fill="${ERAS[g.row].c}" opacity="${store.stamps['g'+g.n]?.9:.25}"/>`).join('')}
+    ${tr.length>1?`<polyline points="${tr.map(([x,y,z])=>P(x,z)).join(' ')}" fill="none" stroke="#E2B866" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+    ${tr.length?`<circle cx="${P(tr[tr.length-1][0],tr[tr.length-1][2]).split(',')[0]}" cy="${P(tr[tr.length-1][0],tr[tr.length-1][2]).split(',')[1]}" r="4.5" fill="#2F7FE0" stroke="#fff" stroke-width="2"/>`:''}</svg>`;
+}
+function renderMemories(){
+  const el=document.getElementById('screen-memories'); const gals=GAL.filter(g=>store.stamps['g'+g.n]).length; const mins=store.start?Math.round((Date.now()-store.start)/60000):0;
+  const uniq=[]; store.visits.forEach(v=>{ if(!uniq.find(u=>u.id===v.id)) uniq.push(v); });
+  el.innerHTML=`<div class="pad" style="padding-top:calc(env(safe-area-inset-top) + 16px)">
+    <div class="h1">Your Museum Memories</div><div class="sub">Drawn from your live location trail.</div>
+    <div class="trail-box" style="margin-top:12px">${trailSVG()}</div>
+    <div class="card stats" style="margin-top:10px"><div><b>${gals}</b><span>Galleries</span></div><div><b>${Object.keys(store.stamps).length}</b><span>Stamps</span></div><div><b>${(store.dist/1000).toFixed(2)}</b><span>km walked</span></div><div><b>${mins>=60?Math.floor(mins/60)+'h':mins+'m'}</b><span>Visit</span></div></div>
+    <div class="section-title">Your photos</div>${photos.length?`<div class="photos">${photos.map(p=>`<img src="${p.url}" alt="${p.label}">`).join('')}</div>`:'<p class="sub">Save a memory when you arrive somewhere — photos stay on this device.</p>'}
+    <div class="section-title">Places you visited</div>${uniq.length?uniq.map(v=>`<div class="list-item"><div class="thumb" style="background:#C8963E">✦</div><div><b>${v.name}</b><div class="sub">${new Date(v.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div></div></div>`).join(''):'<p class="sub">Start walking a route on the map — places appear here as you enter them.</p>'}
+    <button class="btn block" id="mShare" style="margin:18px 0 10px">${svg('share')}${t('share')}</button>
+  </div>`;
+  el.querySelector('#mShare').onclick=shareCard;
+}
+function shareCard(){
+  const c=document.createElement('canvas'); c.width=1080; c.height=1350; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,1350); gr.addColorStop(0,'#2A2119'); gr.addColorStop(1,'#120E0B'); g.fillStyle=gr; g.fillRect(0,0,1080,1350);
+  g.fillStyle='#E2B866'; g.font='600 64px Cinzel, serif'; g.fillText('My GEM Journey',80,150); g.font='28px Inter, sans-serif'; g.fillStyle='#CDBB98'; g.fillText(new Date().toDateString()+' · Grand Egyptian Museum',80,200);
+  const img=new Image(); const s=trailSVG(920,600); img.onload=()=>{ g.drawImage(img,80,260,920,600);
+    const st=[[GAL.filter(x=>store.stamps['g'+x.n]).length,'galleries'],[Object.keys(store.stamps).length,'stamps'],[(store.dist/1000).toFixed(2),'km walked']];
+    st.forEach(([v,l],i)=>{ g.fillStyle='#F3DDAA'; g.font='700 84px Inter, sans-serif'; g.fillText(v,80+i*320,1010); g.fillStyle='#CDBB98'; g.font='28px Inter, sans-serif'; g.fillText(l,80+i*320,1055); });
+    g.fillStyle='#C8963E'; g.fillRect(80,1150,920,3); g.fillStyle='#E2B866'; g.font='600 34px Cinzel, serif'; g.fillText('More than a museum. A journey that continues.',80,1220);
+    c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='gem-journey.png'; a.click(); toast('Memory card saved ✦'); }); };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+}
+let photoLabel='';
+function takePhoto(label){ photoLabel=label; document.getElementById('photoInput').click(); }
+document.getElementById('photoInput').onchange=e=>{ const f=e.target.files[0]; if(!f) return; photos.push({url:URL.createObjectURL(f),label:photoLabel}); toast('Memory saved ✦'); e.target.value=''; };
+
+// ---------------------------------------------------------------- toast, lang, a11y
+let toastT; function toast(msg){ const el=document.getElementById('toast'); document.getElementById('toastText').textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
+function applyLang(){ document.body.dataset.lang=LANG; document.documentElement.lang=LANG; document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n)); document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh)); document.getElementById('lang').textContent=LANG==='en'?'ع':'EN';
+  document.querySelectorAll('.pin[data-place]').forEach(el=>{ const p=placeBy(el.dataset.place); if(p) el.querySelector('.pin-name').textContent=nm(p); }); renderFloors(); renderSheet(); }
+document.getElementById('lang').onclick=()=>{ LANG=LANG==='en'?'ar':'en'; applyLang(); };
+document.getElementById('a11y').onclick=()=>{ const on=document.body.classList.toggle('a11y'); route.mode = on?'stepfree':'recommended'; plan.stepFree=on; toast(on?'Accessible mode: larger text, step-free routes':'Accessible mode off'); if(route.path&&!route.stops) routeTo(route.dest,route.label); };
+
+// ---------------------------------------------------------------- loop
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  for(let i=tweens.length-1;i>=0;i--){ const tw=tweens[i]; const k=Math.min(1,(now-tw.t0)/tw.dur); tw.fn(ease(k)); if(k>=1){ tweens.splice(i,1); tw.done&&tw.done(); } }
+  Sim.step(dt);
+  routeMat.uniforms.uTime.value=now/1000;
+  route.group.children.forEach(o=>{ if(o.userData.bob){ o.position.y += Math.sin(now/300)*.03; o.rotation.y+=dt; } });
+  if(Loc.pos){ const p=Loc.pos; dot.position.set(p.x, wy(p.y||0)+1.9, p.z); const pu=dot.getObjectByName('pulse'); const k=(now/1400)%1; pu.scale.setScalar(1+k*2.2); pu.material.opacity=.55*(1-k);
+    dot.getObjectByName('acc').scale.setScalar(Math.max(2.5,p.accuracy||3)); dot.getObjectByName('heading').rotation.y=(p.heading||0)+Math.PI;
+    if(follow){ const tgt=new THREE.Vector3(p.x, wy(p.y||0), p.z); const off=camera.position.clone().sub(controls.target); controls.target.lerp(tgt,.08); camera.position.copy(controls.target).add(off); } }
+  controls.update();
+  const dist=camera.position.distanceTo(controls.target); document.getElementById('labels').classList.toggle('show-names', dist<170);
+  document.getElementById('labels').classList.toggle('hidden-tags', dist>420);
+  const az=Math.atan2(camera.position.x-controls.target.x, camera.position.z-controls.target.z); document.querySelector('#compass svg').style.transform=`rotate(${az*180/Math.PI}deg)`;
+  renderer.render(scene,camera); labelR.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); labelR.setSize(innerWidth,innerHeight); });
+
+// ---------------------------------------------------------------- boot
+applyExplode(); setView('site',false); camera.position.set(...VIEWS.site.p); controls.target.set(...VIEWS.site.t);
+renderFloors(); renderExplore(); drawTrail(); requestAnimationFrame(loop);
+setTimeout(()=>{ document.getElementById('loading').classList.add('done'); toast('Welcome to GEM — tap the building to step inside'); }, 500);
+</script>
+</body>
