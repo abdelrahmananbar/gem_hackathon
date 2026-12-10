@@ -1382,6 +1382,71 @@ body[data-lang="ar"] .it-steps .ring svg{transform:rotate(-90deg) scaleY(-1)}
 .it-steps .cheer{margin-top:6px;font-size:12.5px;line-height:1.35;color:#F6D98E;font-weight:600}
 @media (prefers-reduced-motion:reduce){.it-steps .ring .fg{animation:none}}
 
+/* ════ album recap pages ════ */
+.book .pg.rc .pg-in{display:flex;flex-direction:column;gap:10px}
+.rc-3d{position:relative;margin:2px 0 0;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#FBF4E2,#E8DAB9);border:2px solid #D9C49B;box-shadow:inset 0 0 0 4px #F7EEDB,0 6px 16px rgba(70,50,25,.18);aspect-ratio:4/3.1}
+.rc-3d img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .5s}
+.rc-3d.ready img{opacity:1}
+.rc-load{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#8A7550;font-weight:600}
+.rc-3d.ready .rc-load{display:none}
+.rc-3d figcaption{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}
+.rc-3d figcaption span{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(255,252,245,.92);font-size:11.5px;font-weight:650;color:#3A2E22;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.rc-3d figcaption i{width:10px;height:10px;border-radius:3px}
+.rc-3d figcaption i.lit{background:linear-gradient(135deg,#E8C068,#2E9C94)}.rc-3d figcaption i.dim{background:#C9C4BB}
+.rc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rc-stats div{padding:8px 6px;border-radius:12px;background:#FFFCF5;border:1px solid #E7D9BC;text-align:center}
+.rc-stats b{display:block;font:700 17px Inter,sans-serif;color:#1B3A7A;white-space:nowrap}
+.rc-stats small{font-size:11px;color:#7A6440}
+.rc-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:13px;border:1.5px solid #1B3A7A;background:#fff;color:#1B3A7A;font:700 14.5px Inter,sans-serif}
+.rc-btn svg{width:18px;height:18px}
+.rc-btn.gold{border:0;background:linear-gradient(135deg,#E8C068,#C4933B);color:#0D1B36;box-shadow:0 3px 0 #7E5A1C}
+.rc-btn.gold.done{background:#2E7D5B;color:#fff;box-shadow:none}.rc-btn.gold.done svg{stroke:#fff}
+.nx-hero{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(135deg,#0F1E44,#1B3A7A);color:#F2E6CC;box-shadow:0 6px 16px rgba(15,30,68,.3);position:relative;overflow:hidden}
+.nx-hero::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(246,217,142,.35),transparent 70%)}
+.nx-badge{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:radial-gradient(circle at 35% 30%,#FBE7B0,#D9A84E 65%,#9A6C25);box-shadow:0 0 0 3px rgba(242,230,204,.2)}
+.nx-hero small{font-size:11.5px;color:#C9BFA8;font-weight:600}
+.nx-hero h3{margin:2px 0 6px;font:600 18px/1.15 Cinzel,serif;color:#F6DFA6}
+.nx-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#E9DCC0}
+.nx-meta span{display:inline-flex;align-items:center;gap:4px}.nx-meta svg{width:14px;height:14px;stroke:#F3D27E}
+.nx-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;position:relative}
+.nx-list::before{content:"";position:absolute;top:14px;bottom:14px;inset-inline-start:11px;border-inline-start:2px dashed #C9A85E}
+.nx-list li{position:relative;display:flex;align-items:center;gap:10px}
+.nx-list .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#1B3A7A;color:#fff;font:700 12px Inter,sans-serif;z-index:1;box-shadow:0 0 0 3px #F7EEDB}
+.nx-list .ph{flex:none;width:44px;height:44px;border-radius:10px;background:#ccc center/cover;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.nx-list .tx{min-width:0}.nx-list b{display:block;font-size:13.5px;color:#2A2018;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx-list small{font-size:11.5px;color:#7A6440}
+.nx-list li.more{padding-inline-start:34px;font-size:12.5px;color:#7A6440;font-weight:600}
+.rc-3d .rc-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rc-3d .rc-path polyline{fill:none;stroke:#C4933B;stroke-width:.9;stroke-dasharray:1.6 1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #fff)}
+.rc-pin{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#B9B3A8;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.rc-pin.on{width:20px;height:20px;margin:-10px 0 0 -10px;background:linear-gradient(135deg,#E8C068,#C4933B);display:grid;place-items:center;box-shadow:0 0 0 3px rgba(232,192,104,.35),0 2px 6px rgba(0,0,0,.35);animation:rcPop .5s cubic-bezier(.3,1.6,.5,1) both}
+.rc-pin.on svg{width:12px;height:12px;stroke:#0D1B36;stroke-width:3}
+@keyframes rcPop{from{transform:scale(0)}}
+.rc-3d figcaption i.lit{background:linear-gradient(135deg,#E8C068,#C4933B)}
+
+/* ════ AR MAP ════ */
+#screen-quest{background:linear-gradient(rgba(12,21,48,.93),rgba(12,21,48,.97)),url(img/tex-hiero.jpg) center/420px repeat}
+.arx{min-height:100%;display:flex;flex-direction:column;gap:12px;padding:calc(var(--sat) + 18px) 16px 18px;color:#F2E6CC}
+.arx-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.arx-k{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#E8C068}
+.arx-k svg{width:15px;height:15px;stroke:#E8C068}
+.arx-h h1{margin:4px 0 0;font:600 26px/1.1 Cinzel,serif;color:#F6DFA6}
+.arx-n{font:700 13px Inter,sans-serif;color:#C9BFA8;padding:5px 10px;border-radius:999px;border:1px solid rgba(242,230,204,.2)}
+.arx-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:rgba(242,230,204,.07)}
+.arx-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border:0;border-radius:10px;background:transparent;color:#C9BFA8;font:650 13px Inter,sans-serif}
+.arx-tabs .no{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:rgba(242,230,204,.12);color:#F2E6CC}
+.arx-tabs button.on{background:linear-gradient(135deg,#E8C068,#C4933B);color:#0D1B36}.arx-tabs button.on .no{background:#0D1B36;color:#F6D98E}
+.arx-player{position:relative;flex:1;min-height:300px;max-height:62vh;border-radius:20px;overflow:hidden;background:#000;border:2px solid rgba(217,168,78,.7);box-shadow:0 0 0 5px rgba(12,21,48,.8),0 0 0 6.5px rgba(217,168,78,.35),0 14px 30px rgba(0,0,0,.5)}
+.arx-player video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.arx-play{position:absolute;inset:0;border:0;background:transparent;cursor:pointer}
+.arx-prog{position:absolute;left:12px;right:12px;top:12px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);z-index:2}
+.arx-prog i{display:block;height:100%;width:0;border-radius:2px;background:#F6D98E;transition:width .25s linear}
+.arx-snd{position:absolute;right:12px;top:24px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:rgba(12,21,48,.65);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px)}
+.arx-snd svg{width:19px;height:19px;stroke:#fff}
+.arx-cap b{display:block;font:600 18px Cinzel,serif;color:#F6DFA6}
+.arx-cap p{margin:4px 0 10px;font-size:13.5px;color:#C9BFA8;line-height:1.45}
+.arx-next{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(232,192,104,.6);background:transparent;color:#F6D98E;font:650 13.5px Inter,sans-serif}
+.arx-next svg{width:16px;height:16px;stroke:#F6D98E}
+
 </style>
 </head>
 <body>
@@ -3274,6 +3339,7 @@ function localPriority(){
     if(st.includes('interactive') && inK('handson')) s+=3; if(st.includes('visual') && (inK('art')||inK('architecture'))) s+=2;
     if(st.includes('educational') && (inK('gods')||inK('daily')||inK('pharaohs'))) s+=1.5; if(st.includes('relaxed') && p.unit) s+=2;
     if(pr.returning){ if(STAR_IDS.has(id)) s-=2.5; else s+=1; }
+    if((pr.nextPlan||[]).includes(id)) s+=6;
     if((pr.needs||[]).includes('lesswalk')) s-=legM('ent',p.node,navMode())/160;
     score[id]=hcScore(id,s); });
   // only one food stop
@@ -4101,8 +4167,9 @@ function renderAlbum(startPage){
     ${o?`<div class="order"><div class="code">${o}</div><p>${xt('printReady')}</p></div>`:`<button class="btn block" id="alPrint">${svg('share')}${xt('printBtn')}</button>`}<p class="pg-note">${xt('printNote')}</p></section>`);
   const AR=LANG==='ar';
   const L={nx:AR?'الصفحة التالية':'Next page', pv:AR?'الصفحة السابقة':'Previous page', hint:AR?'اسحب طرف الصفحة لتقليبها':'Drag the page corner to turn it'};
+  const RC=recapPages(); pages.push(...RC.pages);
   el.innerHTML=`<header class="alb-h open"><button type="button" class="alb-back" id="alClose" aria-label="${AR?'إغلاق الألبوم':'Close the album'}">${svg('back')}<span>${xt('cover')}</span></button><div class="h1">${xt('album')}</div>${badge}</header>
-    <div class="book opened flip" id="book" tabindex="0" aria-label="${xt('album')}" aria-roledescription="book">${pages.map(h=>h.replace('<section class="pg">','<section class="pg"><div class="pg-in">').replace(/<\/section>$/,'</div></section>')).join('')}
+    <div class="book opened flip" id="book" tabindex="0" aria-label="${xt('album')}" aria-roledescription="book">${pages.map(h=>h.replace(/^<section class="pg([^"]*)">/,'<section class="pg$1"><div class="pg-in">').replace(/<\/section>$/,'</div></section>')).join('')}
       <button type="button" class="corner nx" id="pgNext" aria-label="${L.nx}"><span></span></button><button type="button" class="corner pv" id="pgPrev" aria-label="${L.pv}"><span></span></button></div>
     <div class="pager flipbar"><div class="dots">${pages.map((_,i)=>`<i data-pg="${i}" role="button" aria-label="${i+1}"></i>`).join('')}</div><p class="flip-hint" id="flipHint">${L.hint}</p></div>`;
   const book=el.querySelector('#book'); const pgs=[...book.querySelectorAll(':scope > .pg')]; const dots=[...el.querySelectorAll('[data-pg]')]; const N=pgs.length;
@@ -4140,7 +4207,7 @@ function renderAlbum(startPage){
   book.addEventListener('click',e=>{ if(performance.now()-dragEnd<450){ e.stopPropagation(); e.preventDefault(); } },true);
   el.querySelector('#pgNext').onclick=()=>go(c+1); el.querySelector('#pgPrev').onclick=()=>go(c-1); dots.forEach((d,i)=>d.onclick=()=>go(i));
   book.addEventListener('keydown',e=>{ if(e.key==='ArrowRight') go(c+(AR?-1:1)); if(e.key==='ArrowLeft') go(c+(AR?1:-1)); });
-  layout();
+  layout(); bindRecap(book, RC.nx);
   el.querySelector('#alClose').onclick=()=>{ albumOpen=false; renderAlbum(); };
   el.querySelector('#alAdd').onclick=()=>takePhoto(LANG==='ar'?'ذكرى':'Memory');
   el.querySelector('#alPrint')?.addEventListener('click',()=>{ ALB.order='GEM-'+Math.random().toString(36).slice(2,6).toUpperCase(); saveALB(); renderAlbum(pgs.length-1); });
@@ -4626,6 +4693,90 @@ function stepsCard(km){
     <div class="tx"><div class="big"><b>${fmt(steps)}</b><span>${AR?'خطوة اليوم':'steps today'}</span></div>
       <div class="meta"><span class="km">${AR_NUM(km.toFixed(1))} km</span> ${AR?'مشياً':'walking'} · ${AR_NUM(Math.round(pct*100))}% ${AR?'من هدف 10,000 خطوة':'of 10,000 daily steps'}</div>
       <div class="cheer">✦ ${msg}</div></div></div>`; }
+
+// ════ VISIT RECAP (last pages of the album): the 3D museum in colour where you went, grey where you didn't, and a plan for next time ════
+let SNAP={key:null,url:null};
+function placeWorld(){ const m={}; scene.traverse(o=>{ const id=o.isCSS2DObject && o.element?.dataset?.place; if(id && !m[id]) m[id]=o.getWorldPosition(new THREE.Vector3()); }); return m; }
+function snap3D(){ const key=(profile?.seen||[]).join(',')+'|'+J.stops.map(s=>s.id).join(','); if(SNAP.key===key && SNAP.url) return SNAP;
+  const W=880, Hh=682; const prevV=VIEW, pc=camera.position.clone(), pt=controls.target.clone(), vo={...viewOff}, prevAspect=camera.aspect;
+  try{ greyInit(); const had=GREY.on; GREY.on=false; const js=J.stops.length; if(!js) J.stops.push({}); applyGrey(); if(!js) J.stops.length=0; GREY.on=had||!!js;
+    setView('all',false); scene.updateMatrixWorld(true);
+    const wp=placeWorld(); const seen=new Set(profile?.seen||[]); const ids=[...new Set([...J.stops.map(s=>s.id), ...seen])].filter(id=>wp[id]);
+    const pts=ids.map(id=>wp[id]); const c=new THREE.Vector3(); pts.forEach(v=>c.add(v)); if(pts.length) c.multiplyScalar(1/pts.length); else c.set(...viewT('all'));
+    let r=40; pts.forEach(v=>r=Math.max(r,v.distanceTo(c)));
+    const dir=new THREE.Vector3(...viewPos('all')).sub(new THREE.Vector3(...viewT('all'))).normalize();
+    viewOff.x=0; viewOff.y=0; renderer.setSize(W,Hh,false); camera.aspect=W/Hh; camera.setViewOffset(W,Hh,0,0,W,Hh); camera.updateProjectionMatrix();
+    controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(r*1.85+50)); camera.lookAt(c); camera.updateMatrixWorld(true);
+    renderer.render(scene,camera); const url=renderer.domElement.toDataURL('image/jpeg',.88);
+    const marks=ids.map(id=>{ const v=wp[id].clone().project(camera); return {id, x:(v.x+1)/2*100, y:(1-v.y)/2*100, on:seen.has(id), i:J.stops.findIndex(s=>s.id===id)}; }).filter(m=>m.x>-5&&m.x<105&&m.y>-5&&m.y<105);
+    SNAP={key,url,marks}; }
+  catch(e){ console.warn('snap3D',e); SNAP={key:null,url:null,marks:[]}; }
+  finally{ camera.aspect=prevAspect; viewOff.x=vo.x; viewOff.y=vo.y; setView(prevV,false); camera.position.copy(pc); controls.target.copy(pt); fitCamera(); if(!mapOn()){ const pl=document.getElementById('explPill'); if(pl) pl.hidden=true; } }
+  return SNAP; }
+const TRAILS={ pharaohs:['Kings & Gold trail','درب الملوك والذهب'], gods:['Gods & the Afterlife trail','درب الآلهة والعالم الآخر'], daily:['Daily life on the Nile','الحياة اليومية على النيل'],
+  art:['Masterpieces in stone','روائع من الحجر'], architecture:['Halls & horizons','قاعات وآفاق'], handson:['Hands-on Egypt','مصر بين يديك'], food:['A slow, tasty GEM day','يوم هادئ ولذيذ في المتحف'] };
+function nextVisitPlan(){ const done=new Set([...(profile?.seen||[]), ...(profile?.seenBefore||[])]);
+  const saveSB=profile.seenBefore; profile.seenBefore=[...done]; let pri; try{ pri=localPriority().filter(id=>!done.has(id)); } finally { profile.seenBefore=saveSB; }
+  if(!pri.length) pri=CANDS.filter(id=>!done.has(id));
+  const plan=fitPlan(pri, Math.round((profile.hours||2)*60), navMode()); const ids=plan.stops.map(s=>s.id);
+  const count={}; ids.forEach(id=>Object.keys(INTEREST_PLACES).forEach(k=>{ if((INTEREST_PLACES[k]||[]).includes(id)) count[k]=(count[k]||0)+1; }));
+  const theme=Object.keys(count).sort((a,b)=>count[b]-count[a])[0]||'pharaohs';
+  const km=plan.stops.reduce((a,s)=>a+(s.walk||0),0)*WALK_MPM/1000;
+  return {ids, stops:plan.stops, total:plan.total, km, theme, title:(TRAILS[theme]||TRAILS.pharaohs)[LANG==='ar'?1:0]}; }
+function recapPages(){ const AR=LANG==='ar'; const seen=new Set(profile?.seen||[]); const visited=[...seen].map(id=>placeBy(id)).filter(Boolean);
+  const gals=visited.filter(p=>p.gal).length, total=GAL.length; const stopsDone=J.stops.filter(s=>seen.has(s.id)).length;
+  const km=(store.dist||0)/1000; const steps=Math.round((store.dist||0)/0.72/10)*10;
+  const nx=nextVisitPlan(); const saved=(profile.nextPlan||[]).join()===nx.ids.join() && nx.ids.length;
+  const H=Math.floor(nx.total/60), M=nx.total%60;
+  const p1=`<section class="pg rc"><header class="pg-h"><h2>${AR?'متحفك بعد زيارتك':'Your GEM, uncovered'}</h2><span>${AR_NUM(uncoveredPct())}%</span></header>
+    <p class="pg-cap">${AR?'ملوّن حيث مشيت اليوم، ورمادي حيث ينتظرك المزيد.':'In colour where you walked today, grey where more is waiting.'}</p>
+    <figure class="rc-3d"><img id="rcSnap" alt="${AR?'نموذج ثلاثي الأبعاد للمتحف: الأماكن التي زرتها ملوّنة':'3D model of the museum: the places you visited are in colour'}"><div class="rc-load">${AR?'جارٍ رسم متحفك…':'Drawing your museum…'}</div>
+      <figcaption><span><i class="lit"></i>${AR?'زرتها هذه المرة':'Visited this time'}</span><span><i class="dim"></i>${AR?'لم تُزر بعد':'Not yet'}</span></figcaption></figure>
+    <div class="rc-stats"><div><b>${AR_NUM(visited.length)}</b><small>${AR?'أماكن زرتها':'places visited'}</small></div><div><b>${AR_NUM(gals)}/${AR_NUM(total)}</b><small>${AR?'قاعات':'galleries'}</small></div><div><b>${steps?AR_NUM(steps.toLocaleString(AR?'ar-EG':'en-US')):AR_NUM(stopsDone)+'/'+AR_NUM(J.stops.length)}</b><small>${steps?(AR?'خطوة':'steps walked'):(AR?'محطات':'stops')}</small></div></div>
+    <button type="button" class="rc-btn" id="rcOpen3d">${svg('map')}${AR?'استكشفها بالأبعاد الثلاثية':'Explore it in 3D'}</button></section>`;
+  const p2=`<section class="pg rc"><header class="pg-h"><h2>${AR?'في زيارتك القادمة':'Next time'}</h2><span>${AR?'اقتراح باستت':'Bastet suggests'}</span></header>
+    <div class="nx-hero"><div class="nx-badge">${(INTERESTS.find(x=>x[0]===nx.theme)||['','☥'])[1]}</div><div><small>${AR?'درب جديد لك':'A new trail for you'}</small><h3>${esc(nx.title)}</h3>
+      <div class="nx-meta"><span>${svg('pinF')}${AR_NUM(nx.ids.length)} ${AR?'محطات':'stops'}</span><span>${svg('clockF')}${H?AR_NUM(H)+(AR?' س ':' h '):''}${M?AR_NUM(M)+(AR?' د':' min'):''}</span><span>${svg('foot')}${AR_NUM(nx.km.toFixed(1))} km</span></div></div></div>
+    <p class="pg-cap">${profile.returning||visited.length?(AR?'كلها أماكن لم تزرها بعد، مرتبة بأقصر مسار.':'All places you haven’t seen yet, in the shortest walking order.'):(AR?'مختارة حسب اهتماماتك.':'Picked from your interests.')}</p>
+    <ol class="nx-list">${nx.stops.slice(0,6).map((s,i)=>{ const p=placeBy(s.id); return `<li><span class="n">${AR_NUM(i+1)}</span><span class="ph" style="background-image:url('${photoOf(s.id)}')"></span><span class="tx"><b>${esc(nm(p))}</b><small>${AR_NUM(s.min)} ${AR?'د':'min'}${['G','1','2','3'].includes(String(p.floor))?` · ${p.floor==='G'?(AR?'الأرضي':'Ground'):(AR?'الطابق ':'Level ')+AR_NUM(p.floor)}`:''}</small></span></li>`; }).join('')}${nx.stops.length>6?`<li class="more">+ ${AR_NUM(nx.stops.length-6)} ${AR?'أخرى':'more'}</li>`:''}</ol>
+    <button type="button" class="rc-btn gold ${saved?'done':''}" id="rcSave">${saved?svg('check')+(AR?'محفوظة لزيارتك القادمة':'Saved for your next visit'):svg('bookmark')+(AR?'احفظها لزيارتي القادمة':'Save for my next visit')}</button></section>`;
+  return {pages:[p1,p2], nx}; }
+function bindRecap(root, nx){ const img=root.querySelector('#rcSnap');
+  if(img){ requestAnimationFrame(()=>setTimeout(()=>{ const S=snap3D(); if(!S.url) return; img.src=S.url; img.onload=()=>img.closest('.rc-3d').classList.add('ready');
+      const fig=img.closest('.rc-3d'); const vis=S.marks.filter(m=>m.on).sort((a,b)=>(a.i<0?99:a.i)-(b.i<0?99:b.i));
+      const path=vis.map(m=>`${m.x},${m.y*0.775}`).join(' ');
+      fig.insertAdjacentHTML('beforeend',`<svg class="rc-path" viewBox="0 0 100 77.5" preserveAspectRatio="none" aria-hidden="true">${vis.length>1?`<polyline points="${path}"/>`:''}</svg>`+
+        S.marks.map(m=>`<span class="rc-pin ${m.on?'on':''}" style="left:${m.x}%;top:${m.y}%" title="${esc(nm(placeBy(m.id)))}">${m.on?svg('check'):''}</span>`).join('')); },60)); }
+  root.querySelector('#rcOpen3d')?.addEventListener('click',()=>{ showTab('map'); setTimeout(()=>{ setView('all'); applyGrey(); },120); });
+  root.querySelector('#rcSave')?.addEventListener('click',e=>{ profile.nextPlan=nx.ids; saveProfile(); const b=e.currentTarget; b.classList.add('done'); b.innerHTML=svg('check')+(LANG==='ar'?'محفوظة لزيارتك القادمة':'Saved for your next visit'); toast(LANG==='ar'?'ستبدأ زيارتك القادمة بهذا الدرب ✦':'Your next visit will start with this trail ✦'); }); }
+
+// ════ AR MAP: the two AR demo videos, played in order (1 → 2) ════
+const ARV=[{src:'video/ar-1.mp4', poster:'video/ar-1.jpg', t:['Walk with Bastet','امشِ مع باستت'], s:['Bastet guides you through the galleries and points out what not to miss.','باستت ترشدك عبر القاعات وتنبهك لما لا يجب تفويته.']},
+           {src:'video/ar-2.mp4', poster:'video/ar-2.jpg', t:['Find the Pharaoh','ابحث عن الفرعون'], s:['Follow clues, spot the statue and add it to your collection.','اتبع الأدلة، اعثر على التمثال وأضفه إلى مجموعتك.']}];
+let arIdx=0;
+renderAR=function(){ const el=document.getElementById('screen-quest'); const AR=LANG==='ar', L=AR?1:0, v=ARV[arIdx];
+  el.innerHTML=`<div class="arx">
+    <header class="arx-h"><div><div class="arx-k">${svg('ar')}${AR?'الواقع المعزز':'Augmented reality'}</div><h1>${AR?'خريطة الواقع المعزز':'AR Map'}</h1></div><span class="arx-n">${AR_NUM(arIdx+1)} / ${AR_NUM(ARV.length)}</span></header>
+    <div class="arx-tabs" role="tablist">${ARV.map((x,i)=>`<button type="button" role="tab" aria-selected="${i===arIdx}" class="${i===arIdx?'on':''}" data-i="${i}"><span class="no">${AR_NUM(i+1)}</span>${x.t[L]}</button>`).join('')}</div>
+    <div class="arx-player"><video id="arVid" src="${v.src}" poster="${v.poster}" playsinline muted autoplay preload="auto"></video>
+      <div class="arx-prog"><i id="arProg"></i></div>
+      <button type="button" class="arx-snd" id="arSnd" aria-label="${AR?'تشغيل الصوت':'Turn sound on'}">${svg('mute')}</button>
+      <button type="button" class="arx-play" id="arPlay" aria-label="${AR?'تشغيل / إيقاف':'Play / pause'}"></button></div>
+    <div class="arx-cap"><b>${v.t[L]}</b><p>${v.s[L]}</p>${arIdx<ARV.length-1?`<button type="button" class="arx-next" id="arNext">${AR?'التالي':'Up next'}: ${ARV[arIdx+1].t[L]} ${svg('chevR')}</button>`:`<button type="button" class="arx-next" id="arAgain">${svg('refresh')}${AR?'شاهد من البداية':'Watch from the start'}</button>`}</div>
+  </div>`;
+  const vid=el.querySelector('#arVid'), prog=el.querySelector('#arProg');
+  vid.addEventListener('timeupdate',()=>{ if(vid.duration) prog.style.width=(vid.currentTime/vid.duration*100)+'%'; });
+  vid.addEventListener('ended',()=>{ if(arIdx<ARV.length-1){ const snd=!vid.muted; arIdx++; renderAR(); const nv=document.getElementById('arVid'); if(nv&&snd){ nv.muted=false; } } });
+  vid.play?.().catch(()=>{});
+  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ arIdx=+b.dataset.i; renderAR(); });
+  el.querySelector('#arNext')?.addEventListener('click',()=>{ arIdx++; renderAR(); });
+  el.querySelector('#arAgain')?.addEventListener('click',()=>{ arIdx=0; renderAR(); });
+  el.querySelector('#arPlay').onclick=()=>{ vid.paused?vid.play():vid.pause(); };
+  el.querySelector('#arSnd').onclick=e=>{ vid.muted=!vid.muted; e.currentTarget.innerHTML=svg(vid.muted?'mute':'sound'); };
+};
+// pause the AR video when leaving the tab
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.tab!=='quest') document.getElementById('arVid')?.pause(); }));
+Object.assign(IC,{ mute:'<path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/>', sound:'<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' });
 
 // ---------------------------------------------------------------- boot
 applyExplode(); setView('site',false); camera.position.set(...viewPos('site')); controls.target.set(...viewT('site'));
