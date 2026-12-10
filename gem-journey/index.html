@@ -1442,6 +1442,8 @@ body[data-lang="ar"] .it-steps .ring svg{transform:rotate(-90deg) scaleY(-1)}
 .arx-prog i{display:block;height:100%;width:0;border-radius:2px;background:#F6D98E;transition:width .25s linear}
 .arx-snd{position:absolute;right:12px;top:24px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:rgba(12,21,48,.65);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px)}
 .arx-snd svg{width:19px;height:19px;stroke:#fff}
+.arx-exit{position:absolute;left:12px;top:24px;z-index:3;height:40px;padding:0 14px 0 11px;border-radius:20px;border:1px solid rgba(246,217,142,.55);background:rgba(12,21,48,.65);color:#F6D98E;display:flex;align-items:center;gap:7px;font:650 13px Inter,sans-serif;backdrop-filter:blur(6px);cursor:pointer}
+.arx-exit svg{width:18px;height:18px;stroke:#F6D98E}
 .arx-cap b{display:block;font:600 18px Cinzel,serif;color:#F6DFA6}
 .arx-cap p{margin:4px 0 10px;font-size:13.5px;color:#C9BFA8;line-height:1.45}
 .arx-next{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(232,192,104,.6);background:transparent;color:#F6D98E;font:650 13.5px Inter,sans-serif}
@@ -3964,7 +3966,7 @@ function renderLegendsArena(){
   <div class="pad">
     <div class="sec">${xt('deck')} <small>${deck.length<5?xt('deckS'):AR_NUM(deck.length)+'/5'}</small></div>
     <div class="lg-slots">${[0,1,2,3,4].map(i=>deck[i]?`<div class="dk" data-rm="${deck[i].id}">${cardHTML(deck[i].card,{})}<span class="cost">${costOf(deck[i].id)}</span></div>`:`<div class="lg-slot">${AR_NUM(i+1)}</div>`).join('')}</div>
-    <div class="sec">${xt('chests')}</div><div class="ar-chests">${[0,1,2].map(i=>{ const c=G.chests[i]; if(!c) return `<div class="ar-chest empty">${i===0&&!G.chests.length?`<small>${xt('chestEmpty')}</small>`:''}</div>`; const left=Math.max(0,Math.ceil((c.at-Date.now())/1000)); return `<button class="ar-chest ${c.type}" data-ch="${i}"><span class="e">${CHESTS[c.type].e}</span><b>${xt('ch_'+c.type)}</b><small>${left?xt('opening',{t:`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`}):xt('openNow')}</small></button>`; }).join('')}</div>
+    ${G.chests.length?`<div class="sec">${xt('chests')}</div><div class="ar-chests">${[0,1,2].map(i=>{ const c=G.chests[i]; if(!c) return `<div class="ar-chest empty">${i===0&&!G.chests.length?`<small>${xt('chestEmpty')}</small>`:''}</div>`; const left=Math.max(0,Math.ceil((c.at-Date.now())/1000)); return `<button class="ar-chest ${c.type}" data-ch="${i}"><span class="e">${CHESTS[c.type].e}</span><b>${xt('ch_'+c.type)}</b><small>${left?xt('opening',{t:`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`}):xt('openNow')}</small></button>`; }).join('')}</div>`:''}
     <div class="sec">${tt('yourCards')} <small>${AR_NUM(cards.length)}</small></div>
     ${cards.length?`<div class="lg-grid">${cards.map((c,i)=>`<div class="cw" data-add="${c.id}">${cardHTML(c.card,{by:c.by!=='you'?c.by:null, sel:G.deck.includes(c.id)})}<span class="cost">${costOf(c.id)}</span>${lvlOf(c.id)>1?`<span class="lv">${xt('level')} ${lvlOf(c.id)}</span>`:''}</div>`).join('')}</div>`:`<p class="sub">${tt('noCards')}</p>`}
     <button class="btn ghost block" id="lgFill" style="margin-top:16px">${tt('demoFill')}</button>
@@ -4760,7 +4762,8 @@ renderAR=function(){ const el=document.getElementById('screen-quest'); const AR=
     <div class="arx-tabs" role="tablist">${ARV.map((x,i)=>`<button type="button" role="tab" aria-selected="${i===arIdx}" class="${i===arIdx?'on':''}" data-i="${i}"><span class="no">${AR_NUM(i+1)}</span>${x.t[L]}</button>`).join('')}</div>
     <div class="arx-player"><video id="arVid" src="${v.src}" poster="${v.poster}" playsinline muted autoplay preload="auto"></video>
       <div class="arx-prog"><i id="arProg"></i></div>
-      <button type="button" class="arx-snd" id="arSnd" aria-label="${AR?'تشغيل الصوت':'Turn sound on'}">${svg('mute')}</button>
+      <button type="button" class="arx-exit" id="arExit" aria-label="${AR?'الخروج من الواقع المعزز والعودة إلى الخريطة':'Exit AR and return to the map'}">${svg('exitAr')}<span>${AR?'خروج من الواقع المعزز':'Exit AR'}</span></button>
+      <button type="button" class="arx-snd" id="arSnd"aria-label="${AR?'تشغيل الصوت':'Turn sound on'}">${svg('mute')}</button>
       <button type="button" class="arx-play" id="arPlay" aria-label="${AR?'تشغيل / إيقاف':'Play / pause'}"></button></div>
     <div class="arx-cap"><b>${v.t[L]}</b><p>${v.s[L]}</p>${arIdx<ARV.length-1?`<button type="button" class="arx-next" id="arNext">${AR?'التالي':'Up next'}: ${ARV[arIdx+1].t[L]} ${svg('chevR')}</button>`:`<button type="button" class="arx-next" id="arAgain">${svg('refresh')}${AR?'شاهد من البداية':'Watch from the start'}</button>`}</div>
   </div>`;
@@ -4772,11 +4775,12 @@ renderAR=function(){ const el=document.getElementById('screen-quest'); const AR=
   el.querySelector('#arNext')?.addEventListener('click',()=>{ arIdx++; renderAR(); });
   el.querySelector('#arAgain')?.addEventListener('click',()=>{ arIdx=0; renderAR(); });
   el.querySelector('#arPlay').onclick=()=>{ vid.paused?vid.play():vid.pause(); };
+  el.querySelector('#arExit').onclick=()=>{ vid.pause(); showTab('map'); };
   el.querySelector('#arSnd').onclick=e=>{ vid.muted=!vid.muted; e.currentTarget.innerHTML=svg(vid.muted?'mute':'sound'); };
 };
 // pause the AR video when leaving the tab
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.tab!=='quest') document.getElementById('arVid')?.pause(); }));
-Object.assign(IC,{ mute:'<path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/>', sound:'<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' });
+Object.assign(IC,{ exitAr:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M15 9l-6 6M9 9l6 6"/>', mute:'<path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/>', sound:'<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' });
 
 // ---------------------------------------------------------------- boot
 applyExplode(); setView('site',false); camera.position.set(...viewPos('site')); controls.target.set(...viewT('site'));
